@@ -51,6 +51,7 @@ return new class extends Migration
             'CREAR', 'ACTUALIZAR', 'ELIMINAR', 'INICIO_SESION', 'CIERRE_SESION', 'ACCESO_FALLIDO', 'SESION_CERRADA', 'PERMISOS'))");
 
         // Solo inserción: el historial no se edita ni se borra.
+        // EXECUTE PROCEDURE (no EXECUTE FUNCTION) para funcionar también en PostgreSQL 10.
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION seguridad.auditoria_inmutable() RETURNS trigger AS $$
             BEGIN
@@ -59,7 +60,7 @@ return new class extends Migration
             $$ LANGUAGE plpgsql;
             CREATE TRIGGER auditoria_inmutable
                 BEFORE UPDATE OR DELETE ON seguridad.auditoria
-                FOR EACH ROW EXECUTE FUNCTION seguridad.auditoria_inmutable();
+                FOR EACH ROW EXECUTE PROCEDURE seguridad.auditoria_inmutable();
         SQL);
 
         foreach (self::PERMISOS as $permiso) {
