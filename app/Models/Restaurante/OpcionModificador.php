@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OpcionModificador extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Opción de carta';
+
     protected $table = 'restaurante.opciones_modificador';
     protected $primaryKey = 'id_opcion';
     protected $fillable = ['id_grupo', 'nombre', 'id_precio', 'precio_adicional', 'orden', 'activo'];

@@ -124,7 +124,16 @@ class OpcionesSucursalService
      */
     public function fijar(int $opcionId, int $sucursalId, ?float $precio, bool $disponible): void
     {
-        OpcionModificador::query()->findOrFail($opcionId);
+        $opcion = OpcionModificador::query()->findOrFail($opcionId);
+        $previo = DB::table('restaurante.opciones_sucursal')->where(['id_sucursal' => $sucursalId, 'id_opcion' => $opcionId])->first(['precio_adicional', 'disponible']);
+        $describir = fn (?float $p, bool $vende): string => ! $vende ? 'No disponible' : ($p === null ? 'Recargo general' : 'S/ '.number_format($p, 2));
+        $antes = $describir($previo?->precio_adicional !== null ? (float) $previo->precio_adicional : null, ! $previo || (bool) $previo->disponible);
+        $despues = $describir($precio !== null ? round($precio, 2) : null, $disponible);
+        if ($antes !== $despues) {
+            $sucursal = DB::table('configuracion.sucursales')->where('id_sucursal', $sucursalId)->value('nombre');
+            app(\App\Services\Seguridad\RegistrarAuditoria::class)->registrar(\App\Models\Auditoria::ACTUALIZAR, 'Opción por sucursal', $opcionId,
+                'Cambió la opción «'.($opcion->etiquetaAuditoria() ?? "#{$opcionId}")."» en {$sucursal}", ['recargo' => ['antes' => $antes, 'despues' => $despues]]);
+        }
         if ($precio !== null && ($precio < 0 || $precio > 999999)) {
             throw new DomainException('El recargo debe estar entre 0 y 999 999.');
         }

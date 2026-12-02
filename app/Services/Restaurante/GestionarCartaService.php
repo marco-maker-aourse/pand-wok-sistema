@@ -27,8 +27,14 @@ class GestionarCartaService
     /** Marca o desmarca un producto como agotado solo en la sucursal indicada. */
     public function marcarAgotado(int $productoId, bool $agotado, int $usuarioId, int $sucursalId): void
     {
-        Producto::query()->findOrFail($productoId);
+        $producto = Producto::query()->findOrFail($productoId);
         $clave = ['id_sucursal' => $sucursalId, 'id_producto' => $productoId];
+        if ($agotado !== DB::table('restaurante.productos_agotados')->where($clave)->exists()) {
+            $sucursal = DB::table('configuracion.sucursales')->where('id_sucursal', $sucursalId)->value('nombre');
+            app(\App\Services\Seguridad\RegistrarAuditoria::class)->registrar(\App\Models\Auditoria::ACTUALIZAR, 'Disponibilidad', $productoId,
+                ($agotado ? 'Marcó agotado' : 'Volvió a ofrecer')." «{$producto->nombre}» en {$sucursal}",
+                ['agotado' => ['antes' => ! $agotado, 'despues' => $agotado]]);
+        }
 
         if ($agotado) {
             DB::table('restaurante.productos_agotados')->insertOrIgnore([...$clave, 'id_usuario' => $usuarioId, 'marcado_en' => now()]);

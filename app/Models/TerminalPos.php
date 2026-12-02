@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TerminalPos extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Terminal POS';
+
     use BelongsToSucursal;
 
     protected $table = 'catalogos.terminales_pos';

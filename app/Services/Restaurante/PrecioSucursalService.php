@@ -56,7 +56,9 @@ class PrecioSucursalService
      */
     public function fijar(int $idPrecio, int $sucursalId, ?float $precioVenta, bool $disponible): void
     {
-        ProductoPresentacion::query()->findOrFail($idPrecio);
+        $presentacion = ProductoPresentacion::query()->with(['producto:id_producto,nombre', 'presentacion:id_presentacion,nombre'])->findOrFail($idPrecio);
+        $previo = DB::table('restaurante.precios_sucursal')->where(['id_sucursal' => $sucursalId, 'id_precio' => $idPrecio])->first(['precio_venta', 'disponible']);
+        $this->auditar($presentacion, $sucursalId, $previo, $precioVenta, $disponible);
 
         if ($precioVenta !== null && ($precioVenta < 0 || $precioVenta > 999999)) {
             throw new DomainException('El precio debe estar entre 0 y 999 999.');
@@ -76,5 +78,19 @@ class PrecioSucursalService
             'updated_at' => now(),
             'created_at' => now(),
         ]);
+    }
+
+    /** Cambios de precio o de venta en una sucursal quedan en auditoría (precio general = sin ajuste). */
+    private function auditar(ProductoPresentacion $presentacion, int $sucursalId, ?object $previo, ?float $precio, bool $disponible): void
+    {
+        $describir = fn (?float $p, bool $vende): string => ! $vende ? 'No se vende' : ($p === null ? 'Precio general' : 'S/ '.number_format($p, 2));
+        $antes = $describir($previo?->precio_venta !== null ? (float) $previo->precio_venta : null, ! $previo || (bool) $previo->disponible);
+        $despues = $describir($disponible && $precio !== null ? round($precio, 2) : null, $disponible);
+        if ($antes === $despues) {
+            return;
+        }
+        $sucursal = DB::table('configuracion.sucursales')->where('id_sucursal', $sucursalId)->value('nombre');
+        app(\App\Services\Seguridad\RegistrarAuditoria::class)->registrar(\App\Models\Auditoria::ACTUALIZAR, 'Precio por sucursal', $presentacion->id_precio,
+            "Cambió el precio de {$presentacion->etiquetaAuditoria()} en {$sucursal}", ['precio' => ['antes' => $antes, 'despues' => $despues]]);
     }
 }

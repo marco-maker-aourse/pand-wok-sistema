@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 /** Series y correlativos de comprobantes de una sucursal (única fuente de numeración). */
 class SerieSucursal extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Series de comprobantes';
+
     protected $table = 'configuracion.series_sucursal';
 
     protected $primaryKey = 'id_sucursal';

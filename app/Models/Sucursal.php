@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Sucursal extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Sucursal';
+
     protected $table = 'configuracion.sucursales';
 
     protected $primaryKey = 'id_sucursal';

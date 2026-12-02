@@ -104,7 +104,7 @@ class UsuarioController extends Controller
         ]);
 
         DB::transaction(function () use ($rol, $data) {
-            $rol->permisos()->sync($data['permisos']);
+            RolController::sincronizarPermisos($rol, $data['permisos']);
         });
 
         if ($request->wantsJson()) {
@@ -127,8 +127,12 @@ class UsuarioController extends Controller
     /** La sede siempre figura entre las sucursales de acceso, junto con las adicionales. */
     private function sincronizarSucursales(User $usuario, array $adicionales): void
     {
+        $antes = $usuario->sucursales()->pluck('nombre', 'configuracion.sucursales.id_sucursal')->all();
         $usuario->sucursales()->sync(
             collect([(int) $usuario->id_sucursal, ...$adicionales])->unique()->values()->all()
         );
+        $despues = $usuario->sucursales()->pluck('nombre', 'configuracion.sucursales.id_sucursal')->all();
+        app(\App\Services\Seguridad\RegistrarAuditoria::class)->registrarLista(
+            \App\Models\Auditoria::ACTUALIZAR, 'Usuario', $usuario->id_usuario, "el usuario «{$usuario->nombres}»", 'sucursales', $antes, $despues);
     }
 }

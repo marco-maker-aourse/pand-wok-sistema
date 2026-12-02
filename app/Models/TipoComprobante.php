@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class TipoComprobante extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Tipo de comprobante';
+
     use HasFactory;
 
     protected $table = 'catalogos.tipos_comprobante';

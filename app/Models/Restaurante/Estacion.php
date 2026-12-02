@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Estación de preparación (cocina caliente, fría, bar…) de una sucursal. */
 class Estacion extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Estación de cocina';
+
     use BelongsToSucursal;
 
     protected $table = 'restaurante.estaciones';

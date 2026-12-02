@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Mesa extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Mesa';
+
+    /** Ocupada/libre cambia con cada pedido: no es un cambio de configuración. */
+    public const AUDITORIA_IGNORAR = ['estado'];
+
     use BelongsToSucursal;
 
     public const DISPONIBLE = 'DISPONIBLE';

@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Ambiente del local (salón, terraza, barra) de una sucursal. */
 class Area extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Área del salón';
+
     use BelongsToSucursal;
 
     protected $table = 'restaurante.areas';

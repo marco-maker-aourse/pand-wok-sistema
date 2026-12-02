@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Impresora extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Impresora';
+
     use BelongsToSucursal;
 
     protected $table = 'catalogos.impresoras';

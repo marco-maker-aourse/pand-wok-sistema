@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Usuario';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

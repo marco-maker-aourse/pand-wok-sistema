@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Producto extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Producto';
+
     protected $table = 'catalogos.productos';
     protected $primaryKey = 'id_producto';
     // El esquema aprobado no define created_at ni updated_at para este catálogo.
