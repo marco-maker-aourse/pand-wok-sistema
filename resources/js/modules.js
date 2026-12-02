@@ -1,7 +1,7 @@
 import {
     Boxes, BookOpen, Building2, ChartColumn, ChefHat, CreditCard, FileText, House, IdCard, Layers, LayoutGrid, MapPin,
     MonitorSmartphone, NotebookText, Package, PackagePlus, Printer, ReceiptText, Ruler, ShieldCheck, SlidersHorizontal,
-    Tag, Trash2, Truck, UserCog, Users, Wallet,
+    History, Tag, Trash2, Truck, UserCog, Users, Wallet,
 } from 'lucide-react';
 
 /** Rutas visibles; la autorización real continúa en middleware y policies del servidor. */
@@ -41,6 +41,7 @@ export const navigationModules = [
         { label: 'Sucursales', href: '/sucursales', icon: MapPin },
         { label: 'Usuarios y roles', href: '/usuarios', icon: UserCog },
         { label: 'Roles y permisos', href: '/roles', icon: ShieldCheck },
+        { label: 'Auditoría', href: '/auditoria', icon: History, permiso: 'auditoria.ver' },
         { label: 'Comprobantes', href: '/tipos-comprobante', icon: FileText },
         { label: 'Documentos de identidad', href: '/tipos-documento', icon: IdCard },
         { label: 'Métodos de pago', href: '/metodos-pago', icon: CreditCard },

@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class TipoDocumento extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Documento de identidad';
+
     protected $table = 'catalogos.tipos_documento';
 
     /** Códigos del catálogo 06 de SUNAT. */

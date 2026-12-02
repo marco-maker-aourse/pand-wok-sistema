@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Empresa extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Datos de la empresa';
+
     protected $table = 'configuracion.empresa';
 
     protected $primaryKey = 'id_empresa';

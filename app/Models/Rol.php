@@ -9,6 +9,10 @@ use App\Models\User;
 
 class Rol extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Rol';
+
     protected $table = 'seguridad.roles';
 
     protected $primaryKey = 'id_rol';

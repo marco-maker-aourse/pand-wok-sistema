@@ -41,7 +41,7 @@ class RolController extends Controller
         DB::transaction(function () use ($request) {
             // Usamos safe()->except('permisos') para no intentar insertar 'permisos' en la tabla roles
             $role = Rol::create($request->safe()->except('permisos'));
-            $role->permisos()->sync($request->input('permisos', []));
+            self::sincronizarPermisos($role, $request->input('permisos', []));
         });
 
         return to_route('roles.index')->with('success', 'Rol creado correctamente.');
@@ -51,10 +51,20 @@ class RolController extends Controller
     {
         DB::transaction(function () use ($request, $rol) {
             $rol->update($request->safe()->except('permisos'));
-            $rol->permisos()->sync($request->input('permisos', []));
+            self::sincronizarPermisos($rol, $request->input('permisos', []));
         });
 
         return to_route('roles.index')->with('success', 'Rol actualizado correctamente.');
+    }
+
+    /** Cambia los permisos del rol y deja en auditoría cuáles se agregaron y cuáles se quitaron. */
+    public static function sincronizarPermisos(Rol $rol, array $ids): void
+    {
+        $antes = $rol->permisos()->pluck('nombre', 'seguridad.permisos.id_permiso')->all();
+        $rol->permisos()->sync($ids);
+        $despues = $rol->permisos()->pluck('nombre', 'seguridad.permisos.id_permiso')->all();
+        app(\App\Services\Seguridad\RegistrarAuditoria::class)->registrarLista(
+            \App\Models\Auditoria::PERMISOS, 'Rol', $rol->id_rol, "el rol «{$rol->nombre}»", 'permisos', $antes, $despues);
     }
 
     public function destroy(Rol $rol): RedirectResponse

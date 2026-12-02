@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Marca extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Marca';
+
     protected $table = 'catalogos.marcas';
     protected $primaryKey = 'id_marca';
     public $timestamps = false; // La tabla en PostgreSQL no usa created_at ni updated_at

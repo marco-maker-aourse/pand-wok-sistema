@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Presentacion extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Presentación';
+
     protected $table = 'catalogos.presentaciones';
     protected $primaryKey = 'id_presentacion';
     // La tabla de catálogos no define columnas created_at ni updated_at.

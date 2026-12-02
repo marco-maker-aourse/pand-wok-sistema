@@ -7,6 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductoPresentacion extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Presentación de producto';
+
+    public function etiquetaAuditoria(): ?string
+    {
+        return trim(($this->producto?->nombre ?? 'Producto #'.$this->id_producto).' · '.($this->presentacion?->nombre ?? 'Unidad'));
+    }
+
     /** Precio por presentación; conserva el nombre PHP para no romper el frontend actual. */
     protected $table = 'catalogos.producto_presentaciones';
     protected $primaryKey = 'id_precio';

@@ -60,6 +60,8 @@ class SeguridadSeeder extends Seeder
         ['codigo' => 'recetas.gestionar', 'nombre' => 'Configurar recetas y consultar sus costos estimados', 'modulo' => 'restaurante'],
         ['codigo' => 'mermas.registrar', 'nombre' => 'Registrar mermas de insumos y productos', 'modulo' => 'restaurante'],
         ['codigo' => 'reportes.restaurante', 'nombre' => 'Consultar reportes del restaurante', 'modulo' => 'restaurante'],
+        ['codigo' => 'auditoria.ver', 'nombre' => 'Ver auditoría y usuarios conectados', 'modulo' => 'seguridad'],
+        ['codigo' => 'sesiones.cerrar', 'nombre' => 'Cerrar la sesión de otros usuarios', 'modulo' => 'seguridad'],
     ];
 
     /** Permisos de cada rol (solo se asignan al crear el rol; luego se editan en pantalla). */

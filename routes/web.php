@@ -25,6 +25,7 @@ use App\Http\Controllers\Operaciones\ComprobanteArchivoController;
 use App\Http\Controllers\Operaciones\TurnoCajaController;
 use App\Http\Controllers\Operaciones\TicketTermicoController;
 use App\Http\Controllers\Operaciones\VentaController;
+use App\Http\Controllers\Seguridad\AuditoriaController;
 use App\Http\Controllers\Seguridad\RolController;
 use App\Http\Controllers\Seguridad\UsuarioController;
 use App\Http\Controllers\Seguridad\UsuarioPageController;
@@ -185,6 +186,9 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->middleware('permission:usuarios.gestionar')->name('usuarios.update');
     Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->middleware('permission:usuarios.gestionar')->name('usuarios.destroy');
 
+    // Auditoría: usuarios conectados e historial de cambios.
+    Route::get('/auditoria', [AuditoriaController::class, 'index'])->middleware('permission:auditoria.ver')->name('auditoria.index');
+    Route::delete('/auditoria/sesiones/{clave}', [AuditoriaController::class, 'cerrarSesion'])->middleware(['permission:sesiones.cerrar', 'throttle:20,1'])->name('auditoria.sesiones.cerrar');
     Route::get('/roles', [RolController::class, 'index'])->middleware('permission:usuarios.ver')->name('roles.index');
     Route::post('/roles', [RolController::class, 'store'])->middleware('permission:usuarios.gestionar')->name('roles.store');
     Route::put('/roles/{rol}', [RolController::class, 'update'])->middleware('permission:usuarios.gestionar')->name('roles.update');

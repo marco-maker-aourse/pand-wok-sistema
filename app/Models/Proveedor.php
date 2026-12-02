@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Proveedor extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Proveedor';
+
     protected $table = 'catalogos.proveedores';
     protected $primaryKey = 'id_proveedor';
     public $timestamps = false; // Verificado en Tinker: la tabla no tiene created_at ni updated_at

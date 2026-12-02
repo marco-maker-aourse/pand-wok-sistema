@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Cliente extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Cliente';
+
     protected $table = 'catalogos.clientes';
     protected $primaryKey = 'id_cliente';
     public $timestamps = false; // Verificado en Tinker: la tabla no tiene created_at ni updated_at

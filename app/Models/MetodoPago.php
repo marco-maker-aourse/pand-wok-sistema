@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class MetodoPago extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Método de pago';
+
     use HasFactory;
 
     protected $table = 'catalogos.metodos_pago';

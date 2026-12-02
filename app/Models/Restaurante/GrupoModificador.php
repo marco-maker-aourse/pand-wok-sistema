@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Grupo de opciones de un plato ("Término", "Adicionales"), compartido entre sucursales. */
 class GrupoModificador extends Model
 {
+    use \App\Models\Concerns\Auditable;
+
+    public const AUDITORIA_ENTIDAD = 'Grupo de opciones';
+
     protected $table = 'restaurante.grupos_modificadores';
     protected $primaryKey = 'id_grupo';
     protected $fillable = ['nombre', 'seleccion_minima', 'seleccion_maxima', 'activo'];
