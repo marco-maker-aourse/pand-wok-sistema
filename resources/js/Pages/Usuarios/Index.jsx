@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { Building2, KeyRound, Loader2, Pencil, ShieldCheck, Trash2, UserCog, UserPlus, Users } from 'lucide-react';
+import { Building2, IdCard, KeyRound, Loader2, Pencil, ShieldCheck, Trash2, UserCog, UserPlus, Users } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, PaginacionServidor, SearchInput, Select, Table, TBody, Td, Th, THead, Tr, cx, toast } from '@/Components/ui';
 import FormularioUsuario from '@/Components/Usuarios/FormularioUsuario';
@@ -56,7 +56,7 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
     const [pestana, setPestana] = useState('usuarios');
     const { busqueda, setBusqueda, buscando } = useBusquedaServidor('/usuarios', filters.buscar, ['usuarios', 'filters']);
     const [filtroRol, setFiltroRol] = useState('TODOS');
-    const [formulario, setFormulario] = useState({ abierto: false, usuario: null });
+    const [formulario, setFormulario] = useState({ abierto: false, usuario: null, dni: '' });
     const [aDesactivar, setADesactivar] = useState(null);
     const [desactivando, setDesactivando] = useState(false);
 
@@ -71,14 +71,16 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
         onError: (errores) => toast.error('No se pudo desactivar la cuenta', Object.values(errores ?? {})[0]),
     });
 
-    const abrir = (usuario = null) => setFormulario({ abierto: true, usuario });
+    const abrir = (usuario = null, dni = '') => setFormulario({ abierto: true, usuario, dni });
+    // Si se buscó un DNI que no tiene cuenta, el alta arranca con ese DNI ya consultado.
+    const dniBuscado = /^\d{8}$/.test(busqueda.trim()) ? busqueda.trim() : '';
 
     return (
         <AuthenticatedLayout header="Usuarios">
             <Head title="Usuarios" />
             <div className="space-y-4">
                 <PageHeader title="Usuarios" description="Cuentas del personal, su rol y la sucursal donde trabajan." icon={UserCog}
-                    actions={pestana === 'usuarios' && <Button icon={UserPlus} onClick={() => abrir()}>Nuevo usuario</Button>} />
+                    actions={pestana === 'usuarios' && <Button icon={UserPlus} onClick={() => abrir(null, dniBuscado && lista.length === 0 ? dniBuscado : '')}>Nuevo usuario</Button>} />
 
                 <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="Secciones">
                     {[['usuarios', `Usuarios (${total})`, Users], ['permisos', 'Permisos por rol', ShieldCheck]].map(([clave, etiqueta, Icono]) => (
@@ -93,7 +95,7 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
                     <Card className="overflow-hidden">
                         <div className="flex flex-col gap-3 border-b border-slate-100 p-3 sm:flex-row sm:items-center sm:p-4">
                             <div className="flex flex-1 items-center gap-2">
-                                <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Nombre, correo o documento…" label="Buscar usuario" className="w-full sm:w-80" />
+                                <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar por DNI, nombre o correo…" label="Buscar usuario" className="w-full sm:w-80" />
                                 {buscando && <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-label="Buscando" />}
                             </div>
                             <Select aria-label="Filtrar por rol" value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)} className="sm:w-52">
@@ -103,7 +105,12 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
                         </div>
 
                         {visibles.length === 0 ? (
-                            <EmptyState icon={Users} title="Ningún usuario coincide" description="Prueba con otra búsqueda o rol." />
+                            dniBuscado && !buscando && filtroRol === 'TODOS' ? (
+                                <EmptyState icon={IdCard} title={`El DNI ${dniBuscado} no tiene cuenta`} description="Puedes crearla ahora: los nombres se traen de RENIEC."
+                                    action={<Button icon={UserPlus} onClick={() => abrir(null, dniBuscado)}>Crear usuario con este DNI</Button>} />
+                            ) : (
+                                <EmptyState icon={Users} title="Ningún usuario coincide" description="Prueba con otra búsqueda o rol." />
+                            )
                         ) : (
                             <>
                                 <ul className="divide-y divide-slate-100 md:hidden">
@@ -113,7 +120,7 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
                                                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">{(u.nombres || 'U').charAt(0)}</span>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-medium text-slate-900">{u.nombres}</p>
-                                                    <p className="truncate text-xs text-slate-500">{u.rol || 'Sin rol'} · {u.sucursal || 'Sin sede'}</p>
+                                                    <p className="truncate text-xs text-slate-500"><span className="font-mono">{u.num_documento || '—'}</span> · {u.rol || 'Sin rol'} · {u.sucursal || 'Sin sede'}</p>
                                                 </div>
                                                 {u.estado === false && <Badge tone="danger">Inactivo</Badge>}
                                             </button>
@@ -121,7 +128,7 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
                                     ))}
                                 </ul>
                                 <Table className="hidden md:block" caption="Usuarios">
-                                    <THead><Th>Usuario</Th><Th>Documento</Th><Th>Rol</Th><Th>Sede</Th><Th>PIN de caja</Th><Th>Estado</Th><Th align="right"><span className="sr-only">Acciones</span></Th></THead>
+                                    <THead><Th>Usuario</Th><Th>DNI / Documento</Th><Th>Rol</Th><Th>Sede</Th><Th>PIN de caja</Th><Th>Estado</Th><Th align="right"><span className="sr-only">Acciones</span></Th></THead>
                                     <TBody>
                                         {visibles.map((u) => (
                                             <Tr key={u.id_usuario}>
@@ -156,7 +163,8 @@ export default function Index({ usuarios, roles = [], permisos = [], sucursales 
                 )}
             </div>
 
-            <FormularioUsuario abierto={formulario.abierto} usuario={formulario.usuario} onCerrar={() => setFormulario({ abierto: false, usuario: null })}
+            <FormularioUsuario abierto={formulario.abierto} usuario={formulario.usuario} dniInicial={formulario.dni} onCerrar={() => setFormulario({ abierto: false, usuario: null, dni: '' })}
+                onEditarExistente={(existente) => setFormulario({ abierto: true, usuario: existente, dni: '' })}
                 roles={roles} sucursales={sucursales} tiposDocumento={tiposDocumento} puedeGestionarPin={puedeGestionarPin} puedeAsignarSucursales={puedeAsignarSucursales} />
 
             <ConfirmDialog open={Boolean(aDesactivar)} onClose={() => setADesactivar(null)} onConfirm={desactivar} loading={desactivando} title="¿Desactivar la cuenta?" confirmLabel="Desactivar">

@@ -182,6 +182,7 @@ Route::middleware('auth')->group(function (): void {
 
     // --- 10. SEGURIDAD: USUARIOS Y ROLES ---
     Route::get('/usuarios', UsuarioPageController::class)->middleware('permission:usuarios.ver')->name('usuarios.index');
+    Route::post('/usuarios/consultar-documento', [UsuarioController::class, 'consultarDocumento'])->middleware(['permission:usuarios.gestionar', 'throttle:30,1'])->name('usuarios.consultar-documento');
     Route::post('/usuarios', [UsuarioController::class, 'store'])->middleware('permission:usuarios.gestionar')->name('usuarios.store');
     Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->middleware('permission:usuarios.gestionar')->name('usuarios.update');
     Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->middleware('permission:usuarios.gestionar')->name('usuarios.destroy');

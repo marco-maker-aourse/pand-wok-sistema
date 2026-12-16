@@ -56,6 +56,7 @@ const routes = {
     'usuarios.store': '/usuarios',
     'usuarios.update': '/usuarios',
     'usuarios.destroy': '/usuarios',
+    'usuarios.consultar-documento': '/usuarios/consultar-documento',
     'roles.index': '/roles',
     'roles.store': '/roles',
     'roles.update': '/roles',

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Seguridad;
 
 use App\Http\Controllers\Controller;
 
+use App\Exceptions\DocumentLookupException;
 use App\Http\Requests\Seguridad\StoreUsuarioRequest;
+use App\Services\External\DocumentLookupService;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +16,63 @@ use Illuminate\Support\Facades\DB;
 
 class UsuarioController extends Controller
 {
+    /**
+     * Punto de partida del alta: con el DNI se sabe si la persona ya tiene
+     * cuenta (para editarla en vez de duplicarla) y, si no, se traen sus
+     * nombres desde RENIEC. Si la consulta externa falla, el alta sigue a mano.
+     */
+    public function consultarDocumento(Request $request, DocumentLookupService $lookup): JsonResponse
+    {
+        $documento = $request->validate(
+            ['documento' => ['required', 'digits:8']],
+            ['documento.required' => 'Escribe el DNI.', 'documento.digits' => 'El DNI debe tener 8 dígitos.'],
+        )['documento'];
+
+        $existente = User::query()
+            ->with(['rol:id_rol,nombre', 'sucursal:id_sucursal,nombre', 'sucursales:id_sucursal,nombre'])
+            ->where('num_documento', $documento)
+            ->first();
+
+        if ($existente) {
+            $actor = $request->user();
+            $editable = $actor->isAdministrator() || (int) $actor->idSucursalActiva() === (int) $existente->id_sucursal;
+
+            return response()->json([
+                'registrado' => true,
+                'editable' => $editable,
+                // Fuera de su sede, el gestor solo sabe que el DNI ya está en uso y dónde.
+                'usuario' => $editable
+                    ? UsuarioPageController::fila($existente)
+                    : ['nombres' => $existente->nombres, 'sucursal' => $existente->sucursal?->nombre],
+            ]);
+        }
+
+        if (! $lookup->isConfigured('dni')) {
+            return response()->json([
+                'registrado' => false,
+                'persona' => null,
+                'aviso' => 'La consulta a RENIEC no está configurada. Escribe los nombres a mano.',
+            ]);
+        }
+
+        try {
+            $persona = $lookup->lookup('dni', $documento);
+        } catch (DocumentLookupException $exception) {
+            return response()->json([
+                'registrado' => false,
+                'persona' => null,
+                'aviso' => $exception->status === 404
+                    ? 'RENIEC no tiene datos para este DNI. Verifica el número o escribe los nombres a mano.'
+                    : $exception->getMessage().' Puedes escribir los nombres a mano.',
+            ]);
+        }
+
+        return response()->json([
+            'registrado' => false,
+            'persona' => ['nombres' => mb_strtoupper($persona['nombre'])],
+        ]);
+    }
+
     public function store(StoreUsuarioRequest $request): RedirectResponse|JsonResponse
     {
         $data = collect($request->validated())->except('sucursales_adicionales')->all();
