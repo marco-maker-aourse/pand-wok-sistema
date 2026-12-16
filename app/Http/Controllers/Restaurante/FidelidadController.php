@@ -60,9 +60,11 @@ class FidelidadController extends Controller
     /** Busca al cliente por su DNI o RUC para ver su saldo y canjear. */
     public function cliente(Request $request): JsonResponse
     {
+        // DNI, RUC, carné de extranjería o pasaporte.
+        $request->merge(['documento' => strtoupper(preg_replace('/[\s.-]/', '', (string) $request->input('documento')))]);
         $documento = $request->validate(
-            ['documento' => ['required', 'regex:/^(\d{8}|\d{11})$/']],
-            ['documento.regex' => 'Escribe un DNI de 8 dígitos o un RUC de 11.'],
+            ['documento' => ['required', 'regex:/^[A-Z0-9]{8,15}$/']],
+            ['documento.regex' => 'Escribe un DNI, RUC, carné de extranjería o pasaporte (8 a 15 letras o números).'],
         )['documento'];
 
         $cliente = Cliente::query()->where('num_documento', $documento)->first(['id_cliente', 'nombre_razon_social', 'num_documento', 'puntos']);

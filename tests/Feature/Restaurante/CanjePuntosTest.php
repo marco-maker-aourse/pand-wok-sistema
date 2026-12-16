@@ -21,6 +21,22 @@ class CanjePuntosTest extends TestCase
         $this->prepararOperacionRestaurante();
     }
 
+    public function test_la_pagina_publica_consulta_por_carne_de_extranjeria(): void
+    {
+        DB::table('catalogos.clientes')->insert(['id_cliente' => 90, 'id_tipo_documento' => 1, 'nombre_razon_social' => 'GARCIA PEREZ JOSE LUIS', 'num_documento' => '001234567', 'puntos' => 80, 'estado' => true]);
+
+        $this->postJson('/puntos/consulta', ['documento' => '001234567'])
+            ->assertOk()
+            ->assertJsonPath('data.puntos', 80)
+            ->assertJsonPath('data.nombre', 'Garcia P* J*');
+
+        // Pasaporte con letras, escrito en minúsculas y con espacios.
+        DB::table('catalogos.clientes')->insert(['id_cliente' => 91, 'id_tipo_documento' => 1, 'nombre_razon_social' => 'SMITH JOHN', 'num_documento' => 'AB1234567', 'puntos' => 12, 'estado' => true]);
+        $this->postJson('/puntos/consulta', ['documento' => 'ab 123 4567'])->assertOk()->assertJsonPath('data.puntos', 12);
+
+        $this->postJson('/puntos/consulta', ['documento' => '123'])->assertStatus(422);
+    }
+
     public function test_clientes_varios_no_acumula_puntos(): void
     {
         $venta = $this->venta(1, 85.50);

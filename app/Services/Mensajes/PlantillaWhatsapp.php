@@ -32,8 +32,8 @@ class PlantillaWhatsapp
     ];
 
     public const POR_DEFECTO = [
-        self::COMPROBANTE => "Hola {cliente}, gracias por tu compra en {empresa}.\nAquí tienes tu {tipo} {numero} por S/ {total}:\n{enlace}\n(El enlace vence en {dias} días.)",
-        self::PUNTOS => "Hola {cliente}, en {empresa} cada sol de tus compras suma un punto. Hoy tienes {puntos} puntos.\nMira los premios y consulta tu saldo aquí:\n{enlace}",
+        self::COMPROBANTE => "¡Hola {cliente}! 👋\nMuchas gracias por tu visita a {empresa} 🥢\n\nTe compartimos tu {tipo} {numero} por S/ {total} 🧾\n{enlace}\n\nEl enlace estará disponible durante {dias} días.\n¡Te esperamos pronto! 😊",
+        self::PUNTOS => "¡Hola {cliente}! 👋\nEn {empresa} cada sol de tus compras suma un punto ⭐\nHoy tienes {puntos} puntos acumulados 🎉\n\nMira las promos que puedes canjear y consulta tu saldo aquí:\n{enlace}\n\n¡Gracias por elegirnos! 🥢",
     ];
 
     /** Longitud máxima de una plantilla (WhatsApp acepta textos largos, pero se busca un mensaje breve). */

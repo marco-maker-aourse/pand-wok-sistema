@@ -55,8 +55,8 @@ function Canje({ premios, onInvitar }) {
 
     const buscar = async (e) => {
         e?.preventDefault();
-        if (!/^(\d{8}|\d{11})$/.test(documento)) {
-            setError('Escribe un DNI de 8 dígitos o un RUC de 11.');
+        if (!/^[A-Z0-9]{8,15}$/.test(documento)) {
+            setError('Escribe un DNI, RUC, carné de extranjería o pasaporte.');
             return;
         }
         setBuscando(true); setError(null); setCliente(null);
@@ -97,8 +97,8 @@ function Canje({ premios, onInvitar }) {
                 <p className="text-xs text-slate-500">Busca al cliente por su documento y entrega el premio que elija.</p>
             </div>
             <form onSubmit={buscar} className="flex gap-2" noValidate>
-                <Input aria-label="DNI o RUC del cliente" inputMode="numeric" className="h-10 font-mono text-base tracking-widest" placeholder="DNI o RUC" autoFocus
-                    value={documento} onChange={(e) => { setDocumento(e.target.value.replace(/\D/g, '').slice(0, 11)); setError(null); }} />
+                <Input aria-label="Documento del cliente (DNI, RUC, carné de extranjería o pasaporte)" autoCapitalize="characters" autoComplete="off" className="h-10 font-mono text-base tracking-widest" placeholder="DNI, RUC o carné" autoFocus
+                    value={documento} onChange={(e) => { setDocumento(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15)); setError(null); }} />
                 <Button type="submit" className="h-10" icon={Search} loading={buscando}>Buscar</Button>
             </form>
             {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}

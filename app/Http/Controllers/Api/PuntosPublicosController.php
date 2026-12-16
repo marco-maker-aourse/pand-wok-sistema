@@ -59,9 +59,11 @@ class PuntosPublicosController extends Controller
 
     public function consultar(Request $request): JsonResponse
     {
+        // DNI, RUC, carné de extranjería o pasaporte: letras y números, sin espacios.
+        $request->merge(['documento' => strtoupper(preg_replace('/[\s.-]/', '', (string) $request->input('documento')))]);
         $documento = $request->validate(
-            ['documento' => ['required', 'regex:/^(\d{8}|\d{11})$/']],
-            ['documento.required' => 'Escribe tu DNI.', 'documento.regex' => 'Escribe tu DNI (8 dígitos) o RUC (11 dígitos).'],
+            ['documento' => ['required', 'regex:/^[A-Z0-9]{8,15}$/']],
+            ['documento.required' => 'Escribe tu documento.', 'documento.regex' => 'Escribe tu DNI, RUC, carné de extranjería o pasaporte (8 a 15 letras o números).'],
         )['documento'];
 
         $cliente = Cliente::query()->where('num_documento', $documento)->where('estado', true)->first(['nombre_razon_social', 'puntos']);
