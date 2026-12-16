@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
-import { ChevronRight, CircleCheck, CircleX, Clock3, Download, FileMinus, MonitorSmartphone, Printer, ReceiptText, Send, TriangleAlert, WalletCards } from 'lucide-react';
+import { ChevronRight, MessageCircle, CircleCheck, CircleX, Clock3, Download, FileMinus, MonitorSmartphone, Printer, ReceiptText, Send, TriangleAlert, WalletCards } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Badge, Button, buttonClasses, Card, Dialog, EmptyState, PageHeader, PaginacionServidor, SearchInput, Table, TBody, Td, Th, THead, Tr, confirmar, cx, toast } from '@/Components/ui';
 import DialogoAperturaCaja from '@/Components/Caja/DialogoAperturaCaja';
 import ComprobanteTermico from '@/Components/Comprobantes/ComprobanteTermico';
+import EnviarComprobante from '@/Components/Ventas/EnviarComprobante';
 import useImprimirTicket from '@/hooks/useImprimirTicket';
 
 const currency = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
@@ -110,6 +111,9 @@ function DetalleComprobante({ venta, onCerrar, entorno, emitiendo, onEmitir, imp
     const nota = esNota(venta);
     const archivos = [['xml', 'XML firmado'], ['cdr', 'CDR SUNAT'], ['pdf', 'PDF']].filter(([tipo]) => venta.archivos?.[tipo]);
     const puedeEnviar = !nota && POR_ENVIAR.includes(venta.estado_sunat || 'PENDIENTE');
+    // El PDF oficial existe solo cuando SUNAT aceptó el comprobante.
+    const puedeMandarCliente = !nota && venta.estado_sunat === 'ACEPTADO';
+    const [enviarCliente, setEnviarCliente] = useState(false);
 
     return (
         <Dialog
@@ -120,12 +124,15 @@ function DetalleComprobante({ venta, onCerrar, entorno, emitiendo, onEmitir, imp
             description={`${nota ? 'Nota de venta · sin valor tributario' : `${NOMBRE_TIPO[venta.tipo_comprobante]} electrónica`} · ${venta.nombre_razon_social || 'Público en general'}`}
             footer={(
                 <>
+                    {puedeMandarCliente && (
+                        <Button icon={MessageCircle} onClick={() => setEnviarCliente(true)} className="!bg-none !bg-emerald-600 !text-white hover:!bg-emerald-700">Enviar por WhatsApp</Button>
+                    )}
                     {puedeEnviar && (
                         <Button icon={Send} loading={emitiendo} onClick={onEmitir}>
                             {entorno === 'produccion' ? 'Enviar a SUNAT' : 'Enviar a SUNAT (pruebas)'}
                         </Button>
                     )}
-                    <Button variant={puedeEnviar ? 'secondary' : 'primary'} onClick={onCerrar}>Cerrar</Button>
+                    <Button variant={puedeEnviar || puedeMandarCliente ? 'secondary' : 'primary'} onClick={onCerrar}>Cerrar</Button>
                 </>
             )}
         >
@@ -193,6 +200,7 @@ function DetalleComprobante({ venta, onCerrar, entorno, emitiendo, onEmitir, imp
                     </dl>
                 </div>
             </div>
+            <EnviarComprobante venta={venta} abierto={enviarCliente} onCerrar={() => setEnviarCliente(false)} />
         </Dialog>
     );
 }

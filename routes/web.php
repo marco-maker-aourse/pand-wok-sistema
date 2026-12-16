@@ -22,6 +22,7 @@ use App\Http\Controllers\Inventario\SucursalController;
 use App\Http\Controllers\ModulePageController;
 use App\Http\Controllers\Operaciones\IngresoController;
 use App\Http\Controllers\Operaciones\ComprobanteArchivoController;
+use App\Http\Controllers\Operaciones\EnviarComprobanteController;
 use App\Http\Controllers\Operaciones\TurnoCajaController;
 use App\Http\Controllers\Operaciones\TicketTermicoController;
 use App\Http\Controllers\Operaciones\VentaController;
@@ -46,6 +47,11 @@ Route::get('/salud', fn () => response()->json(['estado' => 'ok']))->name('salud
 | RUTAS PÚBLICAS (AUTENTICACIÓN)
 |--------------------------------------------------------------------------
 */
+// Comprobante para el cliente: enlace firmado y con vencimiento, sin iniciar sesión.
+Route::get('/c/{venta}', [EnviarComprobanteController::class, 'publico'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('comprobantes.publico');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
@@ -87,6 +93,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/ventas', [VentaController::class, 'store'])->middleware('permission:ventas.registrar')->name('ventas.store');
     Route::get('/ventas/{venta}/representacion', [TicketTermicoController::class, 'representacion'])->middleware('permission:ventas.registrar')->name('ventas.representacion');
     Route::post('/ventas/{venta}/imprimir-ticket', [TicketTermicoController::class, 'imprimir'])->middleware('permission:ventas.registrar')->name('ventas.ticket.imprimir');
+    Route::post('/ventas/{venta}/enviar', [EnviarComprobanteController::class, 'preparar'])->middleware(['permission:ventas.registrar', 'throttle:30,1'])->name('ventas.enviar');
     Route::post('/ventas/buscar-cliente', [VentaController::class, 'buscarYGuardarCliente'])->middleware('permission:ventas.registrar')->name('ventas.buscar-cliente');
 
     // --- 4. ALMACÉN: INGRESOS (COMPRAS) ---

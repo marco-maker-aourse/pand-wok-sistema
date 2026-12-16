@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
-import { ReceiptText } from 'lucide-react';
+import { MessageCircle, ReceiptText } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button, Card, Field, Input, toast } from '@/Components/ui';
 import PanelPagos from '@/Components/Ventas/PanelPagos';
 import DialogoConfirmarCobro from '@/Components/Ventas/pos/DialogoConfirmarCobro';
+import EnviarComprobante from '@/Components/Ventas/EnviarComprobante';
 import ClienteCobro from '@/Components/Restaurante/ClienteCobro';
 import SelectorComprobante, { explicarComprobante } from '@/Components/Restaurante/SelectorComprobante';
 import { nuevaClave, primerError, soles, tituloCuenta } from '@/Components/Restaurante/formato';
@@ -18,6 +19,7 @@ export default function CobrarPedido({ pedido, items, cobros, clienteInicial, me
     const { flash } = usePage().props;
     const [seleccion, setSeleccion] = useState(null);
     const [tipo, setTipo] = useState('BOLETA');
+    const [enviarCobro, setEnviarCobro] = useState(null);
     const [cliente, setCliente] = useState(clienteInicial);
     const [descuento, setDescuento] = useState('');
     const [pagos, setPagos] = useState(() => [pagoVacio(metodosPago[0]?.id_metodo)]);
@@ -140,11 +142,15 @@ export default function CobrarPedido({ pedido, items, cobros, clienteInicial, me
                     <ul className="divide-y">
                         {cobros.map((cobro) => <li key={cobro.id_venta} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                             <span>{cobro.serie}-{cobro.correlativo} · {soles(cobro.total_venta)} · {cobro.estado_sunat}</span>
-                            {cobro.estado_sunat === 'ACEPTADO' && <a className="font-medium text-brand" href={`/ventas/${cobro.id_venta}/archivo/pdf`}>Descargar PDF</a>}
+                            {cobro.estado_sunat === 'ACEPTADO' && <span className="flex items-center gap-3">
+                                <a className="font-medium text-brand" href={`/ventas/${cobro.id_venta}/archivo/pdf`}>Descargar PDF</a>
+                                <Button size="sm" icon={MessageCircle} onClick={() => setEnviarCobro(cobro)} className="!bg-none !bg-emerald-600 !text-white hover:!bg-emerald-700">WhatsApp</Button>
+                            </span>}
                         </li>)}
                     </ul>
                 </Card>
             )}
+            <EnviarComprobante venta={enviarCobro} abierto={Boolean(enviarCobro)} onCerrar={() => setEnviarCobro(null)} />
             <DialogoConfirmarCobro open={confirmar} onClose={() => !procesando && setConfirmar(false)} onConfirmar={registrar}
                 tipoComprobante={tipo} cliente={cliente} total={total} pagos={pagos.map((pago) => ({ ...pago, monto: montoDePago(pago, pagos, total) / 100 }))}
                 mediosPago={pagos.map((pago) => metodoDePago(pago)?.nombre).filter(Boolean).join(', ')} metodoDePago={metodoDePago}

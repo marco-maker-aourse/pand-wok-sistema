@@ -93,6 +93,8 @@ class PresentarComprobanteService
                 'nombre_comercial' => $emisor?->nombre_comercial,
                 'direccion' => $emisor?->direccion_fiscal,
                 'pie_ticket' => $emisor?->pie_ticket,
+                // Solo lo usa el PDF A4; el ticket térmico no imprime logo.
+                'logo_path' => $emisor?->logo_path,
                 'establecimiento' => [
                     'codigo' => $emisor?->codigo_establecimiento,
                     'nombre' => $emisor?->establecimiento_nombre,
