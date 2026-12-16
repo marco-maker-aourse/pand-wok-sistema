@@ -206,14 +206,28 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          test -n "$SSH_PRIVATE_KEY"
+          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::Falta el secreto SSH_PRIVATE_KEY en GitHub."; exit 1; }
           install -m 700 -d "$HOME/.ssh"
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_deploy"
           chmod 600 "$HOME/.ssh/id_deploy"
-          ssh-keyscan -t ed25519 -p "$SSH_PORT" "$SSH_HOST" > "$HOME/.ssh/known_hosts" 2>/dev/null
-          test -s "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/id_deploy" >/dev/null 2>&1 \
+            || { echo "::error::SSH_PRIVATE_KEY no es una llave privada válida (¿copiaste la pública o se perdieron líneas?)."; exit 1; }
+          # El hosting a veces corta conexiones nuevas: se reintenta antes de rendirse.
+          : > "$HOME/.ssh/known_hosts"
+          for intento in 1 2 3 4; do
+            ssh-keyscan -T 15 -t ed25519 -p "$SSH_PORT" "$SSH_HOST" > "$HOME/.ssh/known_hosts" 2> "$RUNNER_TEMP/keyscan.err" || true
+            [ -s "$HOME/.ssh/known_hosts" ] && break
+            echo "Intento $intento: el servidor $SSH_HOST:$SSH_PORT no respondió; reintento en $((intento * 10)) s."
+            sleep $((intento * 10))
+          done
+          if [ ! -s "$HOME/.ssh/known_hosts" ]; then
+            cat "$RUNNER_TEMP/keyscan.err" >&2 || true
+            echo "::error::No se pudo leer la huella de $SSH_HOST:$SSH_PORT desde GitHub. Revisa SSH_HOST/SSH_PORT o si el hosting bloquea las IPs de GitHub Actions."
+            exit 1
+          fi
           actual=$(ssh-keygen -lf "$HOME/.ssh/known_hosts" -E sha256 | awk '{print $2}')
-          test "$actual" = "$SSH_HOST_FINGERPRINT" || { echo "Huella SSH distinta ($actual); se cancela." >&2; exit 1; }
+          [ "$actual" = "$SSH_HOST_FINGERPRINT" ] \
+            || { echo "::error::La huella del servidor ($actual) no coincide con el secreto SSH_HOST_FINGERPRINT; se cancela."; exit 1; }
           chmod 600 "$HOME/.ssh/known_hosts"
           echo "SSH_CMD=ssh -i $HOME/.ssh/id_deploy -p $SSH_PORT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
 
