@@ -1,13 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import axios from 'axios';
-import { Award, ExternalLink, Gift, History, ImagePlus, Loader2, MessageCircle, Pencil, Plus, Search, Sparkles, Star, Trash2, Users, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Award, ExternalLink, Gift, History, ImagePlus, Loader2, MessageCircle, Pencil, Plus, Search, SlidersHorizontal, Sparkles, Star, Trash2, Users, X } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Badge, Button, Card, Dialog, EmptyState, Field, IconButton, Input, PageHeader, Stat, Textarea, buttonClasses, confirmar, cx, toast } from '@/Components/ui';
+import { Badge, Button, Card, Dialog, EmptyState, Field, IconButton, Input, PageHeader, PaginacionServidor, SearchInput, Select, Stat, Table, TableEmpty, TBody, Td, Th, THead, Tr, Textarea, buttonClasses, confirmar, cx, toast } from '@/Components/ui';
 import MensajeWhatsApp from '@/Components/WhatsApp/MensajeWhatsApp';
 
 const numero = new Intl.NumberFormat('es-PE');
 const fecha = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fechaCorta = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+
+/** Navega la pantalla conservando solo los filtros con valor. */
+function ir(parametros, opciones = {}) {
+    const limpios = Object.fromEntries(Object.entries(parametros).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+    router.get('/fidelidad', limpios, { preserveScroll: true, preserveState: true, replace: true, ...opciones });
+}
+
+const TIPOS = {
+    ACUMULA: { texto: 'Compra', tono: 'success', icono: ArrowUpRight },
+    CANJE: { texto: 'Canje', tono: 'brand', icono: Gift },
+    AJUSTE: { texto: 'Ajuste', tono: 'warning', icono: SlidersHorizontal },
+};
 
 const premioVacio = { nombre: '', descripcion: '', puntos: '', stock: '', orden: '', estado: true, imagen: null, quitar_imagen: false };
 /** Límite de la foto al subirla; el servidor la reduce a 800 px en WebP (unas decenas de KB). */
@@ -45,8 +58,8 @@ function InvitarClub({ cliente, abierto, onCerrar }) {
 }
 
 /** Busca al cliente por DNI/RUC, muestra su saldo y entrega premios. */
-function Canje({ premios, onInvitar }) {
-    const [documento, setDocumento] = useState('');
+function Canje({ premios, onInvitar, documentoInicial = '' }) {
+    const [documento, setDocumento] = useState(documentoInicial);
     const [buscando, setBuscando] = useState(false);
     const [error, setError] = useState(null);
     const [cliente, setCliente] = useState(null);
@@ -69,6 +82,9 @@ function Canje({ premios, onInvitar }) {
             setBuscando(false);
         }
     };
+
+    // Al llegar desde la lista de clientes, el documento ya viene escrito.
+    useEffect(() => { if (documentoInicial) buscar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const canjear = async (premio) => {
         const ok = await confirmar({
@@ -308,47 +324,258 @@ function Premios({ premios, puedeGestionar }) {
     );
 }
 
-/** Programa de puntos: 1 sol = 1 punto para clientes con DNI/RUC; canje en caja. */
-export default function Index({ premios = [], canjes = [], resumen = {}, solesPorPunto = 1, puedeGestionarPremios = false }) {
+/** Ajuste manual de puntos con motivo obligatorio (solo administradores). */
+function AjustePuntos({ cliente, onCerrar }) {
+    const form = useForm({ id_cliente: '', operacion: 'sumar', cantidad: '', motivo: '' });
+    const { data, setData, errors, processing } = form;
+
+    useEffect(() => {
+        if (!cliente) return;
+        form.clearErrors();
+        setData({ id_cliente: cliente.id_cliente, operacion: 'sumar', cantidad: '', motivo: '' });
+    }, [cliente]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const cantidad = Number(data.cantidad || 0);
+    const nuevo = cliente ? cliente.puntos + (data.operacion === 'sumar' ? cantidad : -cantidad) : 0;
+
+    const guardar = (e) => {
+        e.preventDefault();
+        form.transform((d) => ({ id_cliente: d.id_cliente, puntos: d.operacion === 'sumar' ? Number(d.cantidad) : -Number(d.cantidad), motivo: d.motivo }));
+        form.post('/fidelidad/ajustes', { preserveScroll: true, onSuccess: () => { toast.success('Puntos ajustados', `${cliente.nombre}: ${numero.format(nuevo)} puntos`); onCerrar(); } });
+    };
+
+    return (
+        <Dialog open={Boolean(cliente)} onClose={processing ? () => {} : onCerrar} title="Ajustar puntos" description={cliente ? `${cliente.nombre} · saldo actual ${numero.format(cliente.puntos)} puntos` : ''}
+            footer={<><Button variant="secondary" onClick={onCerrar} disabled={processing}>Cancelar</Button><Button type="submit" form="formulario-ajuste" loading={processing} disabled={!cantidad || nuevo < 0}>Guardar ajuste</Button></>}>
+            <form id="formulario-ajuste" onSubmit={guardar} className="space-y-4 p-5" noValidate>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de ajuste">
+                    {[['sumar', 'Sumar puntos'], ['restar', 'Restar puntos']].map(([valor, texto]) => (
+                        <button key={valor} type="button" role="radio" aria-checked={data.operacion === valor} onClick={() => setData('operacion', valor)}
+                            className={cx('h-10 rounded-lg text-sm font-medium ring-1 transition-colors', data.operacion === valor ? 'bg-brand text-white ring-brand' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50')}>{texto}</button>
+                    ))}
+                </div>
+                <Field label="Cantidad de puntos" required error={errors.puntos}>
+                    <Input autoFocus inputMode="numeric" className="font-mono" placeholder="50" value={data.cantidad} onChange={(e) => setData('cantidad', e.target.value.replace(/\D/g, '').slice(0, 6))} />
+                </Field>
+                <Field label="Motivo" required error={errors.motivo} hint="Queda en el historial de movimientos.">
+                    <Input maxLength={150} placeholder="Ej.: compra registrada sin DNI el 12/12" value={data.motivo} onChange={(e) => setData('motivo', e.target.value)} />
+                </Field>
+                {cantidad > 0 && (
+                    <p className={cx('rounded-lg px-3 py-2 text-sm', nuevo < 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700')}>
+                        {nuevo < 0 ? `Solo tiene ${numero.format(cliente.puntos)} puntos.` : <>Nuevo saldo: <strong className="tabular-nums">{numero.format(nuevo)} puntos</strong></>}
+                    </p>
+                )}
+            </form>
+        </Dialog>
+    );
+}
+
+/** Búsqueda con pausa corta: recarga el listado desde el servidor. */
+function useFiltro(inicial, aplicar) {
+    const [valor, setValor] = useState(inicial ?? '');
+    const primera = useRef(true);
+    useEffect(() => {
+        if (primera.current) { primera.current = false; return undefined; }
+        const t = setTimeout(() => aplicar(valor.trim()), 350);
+        return () => clearTimeout(t);
+    }, [valor]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [valor, setValor];
+}
+
+function ClientesConPuntos({ clientes, filtros, puedeAjustar, onCanjear, onInvitar, onAjustar }) {
+    const [buscar, setBuscar] = useFiltro(filtros.buscar, (termino) => ir({ tab: 'clientes', buscar: termino, orden: filtros.orden }, { only: ['clientes', 'filtros'] }));
+    const filas = clientes?.data ?? [];
+
+    return (
+        <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 sm:p-4">
+                <SearchInput value={buscar} onChange={setBuscar} placeholder="Nombre o documento…" label="Buscar cliente" className="w-full sm:w-72" />
+                <div className="w-full sm:w-56"><Select aria-label="Ordenar clientes" className="h-10" value={filtros.orden} onChange={(e) => ir({ tab: 'clientes', buscar, orden: e.target.value }, { only: ['clientes', 'filtros'] })}>
+                    <option value="puntos">Más puntos primero</option>
+                    <option value="reciente">Actividad más reciente</option>
+                    <option value="nombre">Nombre (A–Z)</option>
+                </Select></div>
+            </div>
+            <Table caption="Clientes con puntos">
+                <THead>
+                    <Th className="hidden w-12 sm:table-cell" align="center">#</Th>
+                    <Th>Cliente</Th>
+                    <Th align="right" className="hidden sm:table-cell">Saldo</Th>
+                    <Th align="right" className="hidden md:table-cell">Ganados</Th>
+                    <Th align="right" className="hidden md:table-cell">Canjes</Th>
+                    <Th className="hidden lg:table-cell">Último movimiento</Th>
+                    <Th align="right"><span className="sr-only">Acciones</span></Th>
+                </THead>
+                <TBody>
+                    {filas.length === 0 ? (
+                        <TableEmpty colSpan={7} title={filtros.buscar ? 'Ningún cliente coincide' : 'Todavía nadie tiene puntos'}
+                            description={filtros.buscar ? 'Prueba con otro nombre o documento.' : 'Los puntos se suman al cobrar con DNI, RUC o carné.'} />
+                    ) : filas.map((c) => (
+                        <Tr key={c.id_cliente}>
+                            <Td align="center" className="hidden sm:table-cell">
+                                {c.puesto ? <span className={cx('inline-grid h-7 min-w-7 place-items-center rounded-full px-1 text-xs font-semibold tabular-nums', c.puesto <= 3 ? 'bg-amber-100 text-amber-800' : 'text-slate-500')}>{c.puesto}</span> : <span className="text-slate-300">—</span>}
+                            </Td>
+                            <Td>
+                                <p className="max-w-[10rem] truncate font-medium text-slate-900 sm:max-w-[16rem]">{c.nombre}</p>
+                                <p className="font-mono text-xs text-slate-500">{c.documento}{c.telefono && <span className="ml-2 hidden font-sans sm:inline">· {c.telefono}</span>}</p>
+                                <p className="mt-0.5 text-xs font-semibold text-amber-700 tabular-nums sm:hidden">{c.puesto ? `#${c.puesto} · ` : ''}{numero.format(c.puntos)} puntos</p>
+                            </Td>
+                            <Td align="right" className="hidden sm:table-cell"><span className="font-mono text-base font-semibold text-amber-700 tabular-nums">{numero.format(c.puntos)}</span></Td>
+                            <Td align="right" className="hidden font-mono tabular-nums text-slate-600 md:table-cell">{numero.format(c.ganados)}</Td>
+                            <Td align="right" className="hidden tabular-nums text-slate-600 md:table-cell">{c.canjes}</Td>
+                            <Td className="hidden text-xs text-slate-500 lg:table-cell">{c.ultimo_movimiento ? fechaCorta.format(new Date(c.ultimo_movimiento)) : '—'}</Td>
+                            <Td align="right">
+                                <div className="flex justify-end gap-1">
+                                    <Button size="sm" variant="secondary" icon={Gift} aria-label={`Canjear premio para ${c.nombre}`} onClick={() => onCanjear(c)}><span className="hidden sm:inline">Canjear</span></Button>
+                                    <IconButton icon={MessageCircle} label={`Enviar saldo por WhatsApp a ${c.nombre}`} onClick={() => onInvitar(c)} />
+                                    <span className="hidden sm:contents"><IconButton icon={History} label={`Ver movimientos de ${c.nombre}`} onClick={() => ir({ tab: 'movimientos', buscar: c.documento }, { preserveState: false })} /></span>
+                                    {puedeAjustar && <IconButton icon={SlidersHorizontal} label={`Ajustar puntos de ${c.nombre}`} onClick={() => onAjustar(c)} />}
+                                </div>
+                            </Td>
+                        </Tr>
+                    ))}
+                </TBody>
+            </Table>
+            <PaginacionServidor paginador={clientes} entidad="clientes" />
+        </Card>
+    );
+}
+
+function Movimientos({ movimientos, filtros }) {
+    const [buscar, setBuscar] = useFiltro(filtros.buscar, (termino) => ir({ tab: 'movimientos', buscar: termino, tipo: filtros.tipo }, { only: ['movimientos', 'filtros'] }));
+    const filas = movimientos?.data ?? [];
+
+    return (
+        <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 sm:p-4">
+                <SearchInput value={buscar} onChange={setBuscar} placeholder="Cliente o documento…" label="Buscar movimientos de un cliente" className="w-full sm:w-72" />
+                <div className="w-full sm:w-56"><Select aria-label="Tipo de movimiento" className="h-10" value={filtros.tipo} onChange={(e) => ir({ tab: 'movimientos', buscar, tipo: e.target.value }, { only: ['movimientos', 'filtros'] })}>
+                    <option value="">Todos los tipos</option>
+                    <option value="ACUMULA">Compras (suman)</option>
+                    <option value="CANJE">Canjes (restan)</option>
+                    <option value="AJUSTE">Ajustes manuales</option>
+                </Select></div>
+            </div>
+            <Table caption="Movimientos de puntos">
+                <THead>
+                    <Th className="hidden sm:table-cell">Fecha</Th>
+                    <Th>Cliente</Th>
+                    <Th className="hidden sm:table-cell">Detalle</Th>
+                    <Th align="right">Puntos</Th>
+                    <Th align="right" className="hidden md:table-cell">Saldo</Th>
+                    <Th className="hidden lg:table-cell">Registró</Th>
+                </THead>
+                <TBody>
+                    {filas.length === 0 ? (
+                        <TableEmpty colSpan={6} title="Sin movimientos" description={filtros.buscar || filtros.tipo ? 'Cambia la búsqueda o el tipo.' : 'Aparecerán al cobrar con DNI y al canjear premios.'} />
+                    ) : filas.map((m) => {
+                        const tipo = TIPOS[m.tipo] ?? TIPOS.AJUSTE;
+                        return (
+                            <Tr key={m.id}>
+                                <Td className="hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell">{m.fecha ? fecha.format(new Date(m.fecha)) : '—'}</Td>
+                                <Td>
+                                    <p className="max-w-[13rem] truncate font-medium text-slate-900 sm:max-w-[14rem]">{m.cliente ?? '—'}</p>
+                                    <p className="font-mono text-xs text-slate-500">{m.documento}</p>
+                                    <p className="mt-1 flex items-center gap-2 text-xs text-slate-500 sm:hidden"><Badge tone={tipo.tono}>{tipo.texto}</Badge>{m.fecha ? fecha.format(new Date(m.fecha)) : ''}</p>
+                                </Td>
+                                <Td className="hidden sm:table-cell">
+                                    <Badge tone={tipo.tono} icon={tipo.icono}>{tipo.texto}</Badge>
+                                    <p className="mt-1 max-w-[18rem] truncate text-xs text-slate-500">{m.descripcion}</p>
+                                </Td>
+                                <Td align="right"><span className={cx('font-mono font-semibold tabular-nums', m.puntos >= 0 ? 'text-emerald-700' : 'text-rose-700')}>{m.puntos >= 0 ? '+' : '−'}{numero.format(Math.abs(m.puntos))}</span></Td>
+                                <Td align="right" className="hidden font-mono tabular-nums text-slate-600 md:table-cell">{numero.format(m.saldo)}</Td>
+                                <Td className="hidden text-xs text-slate-500 lg:table-cell">{m.usuario || 'Automático'}</Td>
+                            </Tr>
+                        );
+                    })}
+                </TBody>
+            </Table>
+            <PaginacionServidor paginador={movimientos} entidad="movimientos" />
+        </Card>
+    );
+}
+
+function UltimosCanjes({ canjes }) {
+    return (
+        <Card className="p-4 sm:p-5">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900"><History className="h-4 w-4 text-slate-400" aria-hidden="true" />Últimos canjes</h2>
+            {canjes.length === 0 ? <p className="text-sm text-slate-500">Aún no se canjearon premios.</p> : (
+                <ul className="divide-y divide-slate-100 text-sm">
+                    {canjes.map((c) => (
+                        <li key={c.id} className="flex items-start justify-between gap-3 py-2">
+                            <span className="min-w-0">
+                                <span className="block truncate font-medium text-slate-900">{c.cliente}</span>
+                                <span className="block truncate text-xs text-slate-500">{c.descripcion.replace(/^Canje: /, '')} · {c.entregado_por || '—'}</span>
+                            </span>
+                            <span className="shrink-0 text-right text-xs text-slate-500"><span className="font-mono font-semibold text-rose-700">−{numero.format(c.puntos)}</span><br />{c.fecha ? fecha.format(new Date(c.fecha)) : ''}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Card>
+    );
+}
+
+/** Programa de puntos: 1 sol = 1 punto para clientes identificados; canje en caja. */
+export default function Index({ pestana = 'canje', filtros = {}, premios = [], clientes = null, movimientos = null, canjes = [], resumen = {}, solesPorPunto = 1, puedeGestionarPremios = false }) {
     const [invitar, setInvitar] = useState({ abierto: false, cliente: null });
+    const [ajustar, setAjustar] = useState(null);
+    const publicados = premios.filter((p) => p.estado).length;
+
+    const pestanas = [
+        ['canje', 'Canjear en caja', Gift, null],
+        ['clientes', 'Clientes con puntos', Users, resumen.clientes_con_puntos],
+        ['movimientos', 'Movimientos', History, null],
+        ['premios', 'Premios', Award, publicados],
+    ];
 
     return (
         <AuthenticatedLayout header="Puntos y premios">
             <Head title="Puntos y premios" />
             <div className="space-y-4">
                 <PageHeader title="Puntos y premios" icon={Award}
-                    description={`Cada S/ ${solesPorPunto} pagado por un cliente con DNI o RUC suma 1 punto. Se canjean en caja.`}
+                    description={`Cada S/ ${solesPorPunto} pagado por un cliente identificado (DNI, RUC o carné) suma 1 punto. Se canjean en caja.`}
                     actions={<>
                         <Button variant="secondary" icon={MessageCircle} onClick={() => setInvitar({ abierto: true, cliente: null })}>Invitar por WhatsApp</Button>
                         <a href="/puntos" target="_blank" rel="noopener" className={buttonClasses({ variant: 'secondary' })}><ExternalLink className="h-4 w-4" aria-hidden="true" />Ver página pública</a>
                     </>} />
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Stat label="Clientes con puntos" value={numero.format(resumen.clientes_con_puntos ?? 0)} icon={Users} />
-                    <Stat label="Puntos vigentes" value={numero.format(resumen.puntos_vigentes ?? 0)} icon={Sparkles} />
-                    <Stat label="Canjes este mes" value={numero.format(resumen.canjes_mes ?? 0)} icon={Gift} />
+                    <Stat label="Puntos por canjear" value={numero.format(resumen.puntos_vigentes ?? 0)} icon={Sparkles} hint="Saldo total de los clientes." />
+                    <Stat label="Ganados este mes" value={`+${numero.format(resumen.ganados_mes ?? 0)}`} icon={ArrowUpRight} tone="success" />
+                    <Stat label="Canjeados este mes" value={`−${numero.format(resumen.canjeados_mes ?? 0)}`} icon={ArrowDownRight} hint={`${numero.format(resumen.canjes_mes ?? 0)} premios entregados.`} />
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <Canje premios={premios} onInvitar={(cliente) => setInvitar({ abierto: true, cliente })} />
-                    <Premios premios={premios} puedeGestionar={puedeGestionarPremios} />
-                </div>
+                <nav className="flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Secciones de puntos">
+                    {pestanas.map(([clave, texto, Icono, cuenta]) => (
+                        <button key={clave} type="button" aria-current={pestana === clave ? 'page' : undefined}
+                            onClick={() => ir({ tab: clave }, { preserveState: false })}
+                            className={cx('-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand',
+                                pestana === clave ? 'border-brand text-brand-ink' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800')}>
+                            <Icono className="h-4 w-4" aria-hidden="true" />{texto}
+                            {cuenta !== null && cuenta !== undefined && <span className={cx('rounded-full px-1.5 text-xs tabular-nums', pestana === clave ? 'bg-brand-soft text-brand-ink' : 'bg-slate-100 text-slate-500')}>{numero.format(cuenta)}</span>}
+                        </button>
+                    ))}
+                </nav>
 
-                <Card className="p-4 sm:p-5">
-                    <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900"><History className="h-4 w-4 text-slate-400" aria-hidden="true" />Últimos canjes</h2>
-                    {canjes.length === 0 ? <p className="text-sm text-slate-500">Aún no se canjearon premios.</p> : (
-                        <ul className="divide-y divide-slate-100 text-sm">
-                            {canjes.map((c) => (
-                                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                                    <span className="min-w-0"><b className="font-medium text-slate-900">{c.cliente}</b> <span className="font-mono text-xs text-slate-500">{c.documento}</span><br /><span className="text-xs text-slate-500">{c.descripcion} · entregó {c.entregado_por || '—'}</span></span>
-                                    <span className="text-right text-xs text-slate-500"><span className="font-mono font-semibold text-rose-700">−{numero.format(c.puntos)}</span><br />{c.fecha ? fecha.format(new Date(c.fecha)) : ''}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Card>
+                {pestana === 'canje' && (
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                        <Canje key={filtros.documento} premios={premios} documentoInicial={filtros.documento} onInvitar={(cliente) => setInvitar({ abierto: true, cliente })} />
+                        <UltimosCanjes canjes={canjes} />
+                    </div>
+                )}
+                {pestana === 'clientes' && (
+                    <ClientesConPuntos clientes={clientes} filtros={filtros} puedeAjustar={puedeGestionarPremios}
+                        onCanjear={(c) => ir({ tab: 'canje', documento: c.documento }, { preserveState: false })}
+                        onInvitar={(c) => setInvitar({ abierto: true, cliente: c })}
+                        onAjustar={setAjustar} />
+                )}
+                {pestana === 'movimientos' && <Movimientos movimientos={movimientos} filtros={filtros} />}
+                {pestana === 'premios' && <Premios premios={premios} puedeGestionar={puedeGestionarPremios} />}
             </div>
             <InvitarClub abierto={invitar.abierto} cliente={invitar.cliente} onCerrar={() => setInvitar({ abierto: false, cliente: null })} />
+            <AjustePuntos cliente={ajustar} onCerrar={() => setAjustar(null)} />
         </AuthenticatedLayout>
     );
 }

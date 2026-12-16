@@ -100,6 +100,40 @@ class PuntosService
     }
 
     /**
+     * Ajuste manual (corrección o cortesía): suma o resta puntos con un motivo que
+     * queda en el historial. El saldo nunca queda negativo.
+     */
+    public function ajustar(int $idCliente, int $puntos, string $motivo, int $idUsuario, int $idSucursal): MovimientoPuntos
+    {
+        if ($puntos === 0) {
+            throw new DomainException('Indica cuántos puntos sumar o restar.');
+        }
+
+        return DB::transaction(function () use ($idCliente, $puntos, $motivo, $idUsuario, $idSucursal): MovimientoPuntos {
+            $cliente = Cliente::query()->lockForUpdate()->find($idCliente);
+            if (! $cliente) {
+                throw new DomainException('El cliente no existe.');
+            }
+            $saldo = (int) $cliente->puntos + $puntos;
+            if ($saldo < 0) {
+                throw new DomainException("El cliente solo tiene {$cliente->puntos} puntos; no se le pueden restar ".abs($puntos).'.');
+            }
+
+            Cliente::query()->whereKey($cliente->id_cliente)->update(['puntos' => $saldo]);
+
+            return MovimientoPuntos::create([
+                'id_cliente' => $cliente->id_cliente,
+                'tipo' => MovimientoPuntos::AJUSTE,
+                'puntos' => $puntos,
+                'saldo_resultante' => $saldo,
+                'id_usuario' => $idUsuario,
+                'id_sucursal' => $idSucursal,
+                'descripcion' => 'Ajuste: '.trim($motivo),
+            ]);
+        }, 3);
+    }
+
+    /**
      * Nombre de la consulta pública, al estilo de Yape: el primer nombre
      * completo y las demás palabras (máximo dos) solo con su inicial.
      * "MARCO ANTONIO DE LA CRUZ" → "Marco A* D*".

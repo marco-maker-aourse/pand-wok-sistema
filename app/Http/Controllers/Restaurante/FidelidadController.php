@@ -27,34 +27,137 @@ class FidelidadController extends Controller
 
     public function __construct(private readonly PuntosService $puntos, private readonly ImagenPremioService $imagenes) {}
 
+    private const PESTANAS = ['canje', 'clientes', 'movimientos', 'premios'];
+
     public function index(Request $request): Response
     {
+        $pestana = in_array($request->query('tab'), self::PESTANAS, true) ? $request->query('tab') : 'canje';
+        $buscar = trim((string) $request->query('buscar', ''));
+        $tipo = in_array($request->query('tipo'), [MovimientoPuntos::ACUMULA, MovimientoPuntos::CANJE, MovimientoPuntos::AJUSTE], true) ? $request->query('tipo') : '';
+        $orden = in_array($request->query('orden'), ['puntos', 'nombre', 'reciente'], true) ? $request->query('orden') : 'puntos';
         $inicioMes = now('America/Lima')->startOfMonth()->utc();
+        $delMes = MovimientoPuntos::query()->where('ocurrido_en', '>=', $inicioMes);
 
         return Inertia::render('Fidelidad/Index', [
+            'pestana' => $pestana,
+            'filtros' => ['buscar' => $buscar, 'tipo' => $tipo, 'orden' => $orden, 'documento' => (string) $request->query('documento', '')],
             'premios' => Premio::query()->orderByDesc('estado')->orderBy('orden')->orderBy('puntos')->get()
                 ->map(fn (Premio $premio): array => self::premio($premio)),
-            'canjes' => MovimientoPuntos::query()
-                ->where('tipo', MovimientoPuntos::CANJE)
-                ->with(['cliente:id_cliente,nombre_razon_social,num_documento', 'usuario:id_usuario,nombres'])
-                ->latest('ocurrido_en')->limit(20)->get()
-                ->map(fn (MovimientoPuntos $m): array => [
-                    'id' => $m->id_movimiento,
-                    'cliente' => $m->cliente?->nombre_razon_social,
-                    'documento' => $m->cliente?->num_documento,
-                    'descripcion' => $m->descripcion,
-                    'puntos' => abs($m->puntos),
-                    'entregado_por' => $m->usuario?->nombres,
-                    'fecha' => $m->ocurrido_en?->toIso8601String(),
-                ]),
+            // Solo se consulta el listado de la pestaña abierta.
+            'clientes' => $pestana === 'clientes' ? $this->clientesConPuntos($buscar, $orden) : null,
+            'movimientos' => $pestana === 'movimientos' ? $this->movimientos($buscar, $tipo) : null,
+            'canjes' => $pestana === 'canje' ? $this->ultimosCanjes() : [],
             'resumen' => [
                 'clientes_con_puntos' => Cliente::query()->where('puntos', '>', 0)->count(),
                 'puntos_vigentes' => (int) Cliente::query()->sum('puntos'),
-                'canjes_mes' => MovimientoPuntos::query()->where('tipo', MovimientoPuntos::CANJE)->where('ocurrido_en', '>=', $inicioMes)->count(),
+                'ganados_mes' => (int) (clone $delMes)->where('tipo', MovimientoPuntos::ACUMULA)->sum('puntos'),
+                'canjeados_mes' => abs((int) (clone $delMes)->where('tipo', MovimientoPuntos::CANJE)->sum('puntos')),
+                'canjes_mes' => (clone $delMes)->where('tipo', MovimientoPuntos::CANJE)->count(),
             ],
             'solesPorPunto' => PuntosService::SOLES_POR_PUNTO,
             'puedeGestionarPremios' => $request->user()->hasPermission('fidelidad.gestionar'),
         ]);
+    }
+
+    /** Clientes con saldo, con su total ganado, canjes y último movimiento. */
+    private function clientesConPuntos(string $buscar, string $orden)
+    {
+        $movimientos = fn () => MovimientoPuntos::query()->whereColumn('restaurante.movimientos_puntos.id_cliente', 'catalogos.clientes.id_cliente');
+        $consulta = Cliente::query()
+            ->where('puntos', '>', 0)
+            ->when($buscar !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->whereRaw('LOWER(nombre_razon_social) LIKE ?', ['%'.mb_strtolower(addcslashes($buscar, '%_\\')).'%'])
+                ->orWhere('num_documento', 'LIKE', '%'.strtoupper(addcslashes($buscar, '%_\\')).'%')))
+            ->select(['id_cliente', 'nombre_razon_social', 'num_documento', 'telefono', 'puntos'])
+            ->selectSub($movimientos()->where('tipo', MovimientoPuntos::ACUMULA)->selectRaw('COALESCE(SUM(puntos), 0)'), 'ganados')
+            ->selectSub($movimientos()->where('tipo', MovimientoPuntos::CANJE)->selectRaw('COUNT(*)'), 'canjes')
+            ->selectSub($movimientos()->selectRaw('MAX(ocurrido_en)'), 'ultimo_movimiento');
+
+        match ($orden) {
+            'nombre' => $consulta->orderBy('nombre_razon_social'),
+            'reciente' => $consulta->orderByDesc('ultimo_movimiento'),
+            default => $consulta->orderByDesc('puntos')->orderBy('nombre_razon_social'),
+        };
+
+        $pagina = $consulta->paginate(20, ['*'], 'pagina')->withQueryString();
+        $base = ($pagina->currentPage() - 1) * $pagina->perPage();
+        $pagina->through(fn (Cliente $c, int $i): array => [
+            'id_cliente' => $c->id_cliente,
+            // El puesto solo tiene sentido ordenado por puntos y sin búsqueda.
+            'puesto' => $orden === 'puntos' && $buscar === '' ? $base + $i + 1 : null,
+            'nombre' => $c->nombre_razon_social,
+            'documento' => $c->num_documento,
+            'telefono' => $c->telefono,
+            'puntos' => (int) $c->puntos,
+            'ganados' => (int) $c->ganados,
+            'canjes' => (int) $c->canjes,
+            'ultimo_movimiento' => $c->ultimo_movimiento ? \Illuminate\Support\Carbon::parse($c->ultimo_movimiento)->toIso8601String() : null,
+        ]);
+
+        return $pagina;
+    }
+
+    /** Historial completo de puntos, filtrable por tipo y por cliente. */
+    private function movimientos(string $buscar, string $tipo)
+    {
+        return MovimientoPuntos::query()
+            ->with(['cliente:id_cliente,nombre_razon_social,num_documento', 'usuario:id_usuario,nombres'])
+            ->when($tipo !== '', fn ($q) => $q->where('tipo', $tipo))
+            ->when($buscar !== '', fn ($q) => $q->whereHas('cliente', fn ($c) => $c
+                ->whereRaw('LOWER(nombre_razon_social) LIKE ?', ['%'.mb_strtolower(addcslashes($buscar, '%_\\')).'%'])
+                ->orWhere('num_documento', 'LIKE', '%'.strtoupper(addcslashes($buscar, '%_\\')).'%')))
+            ->latest('ocurrido_en')->latest('id_movimiento')
+            ->paginate(25, ['*'], 'pagina')->withQueryString()
+            ->through(fn (MovimientoPuntos $m): array => [
+                'id' => $m->id_movimiento,
+                'tipo' => $m->tipo,
+                'cliente' => $m->cliente?->nombre_razon_social,
+                'documento' => $m->cliente?->num_documento,
+                'descripcion' => $m->descripcion,
+                'puntos' => (int) $m->puntos,
+                'saldo' => (int) $m->saldo_resultante,
+                'usuario' => $m->usuario?->nombres,
+                'fecha' => $m->ocurrido_en?->toIso8601String(),
+            ]);
+    }
+
+    private function ultimosCanjes(): array
+    {
+        return MovimientoPuntos::query()
+            ->where('tipo', MovimientoPuntos::CANJE)
+            ->with(['cliente:id_cliente,nombre_razon_social,num_documento', 'usuario:id_usuario,nombres'])
+            ->latest('ocurrido_en')->limit(8)->get()
+            ->map(fn (MovimientoPuntos $m): array => [
+                'id' => $m->id_movimiento,
+                'cliente' => $m->cliente?->nombre_razon_social,
+                'documento' => $m->cliente?->num_documento,
+                'descripcion' => $m->descripcion,
+                'puntos' => abs($m->puntos),
+                'entregado_por' => $m->usuario?->nombres,
+                'fecha' => $m->ocurrido_en?->toIso8601String(),
+            ])->all();
+    }
+
+    /** Ajuste manual de puntos (solo administradores), con motivo obligatorio. */
+    public function ajustar(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'id_cliente' => ['required', 'integer'],
+            'puntos' => ['required', 'integer', 'not_in:0', 'min:-100000', 'max:100000'],
+            'motivo' => ['required', 'string', 'min:5', 'max:150'],
+        ], [
+            'puntos.not_in' => 'Indica cuántos puntos sumar o restar.',
+            'motivo.required' => 'Escribe el motivo del ajuste; queda en el historial.',
+            'motivo.min' => 'Describe el motivo con un poco más de detalle.',
+        ]);
+
+        try {
+            $movimiento = $this->puntos->ajustar((int) $datos['id_cliente'], (int) $datos['puntos'], $datos['motivo'], (int) $request->user()->id_usuario, (int) $request->user()->idSucursalActiva());
+        } catch (DomainException $exception) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['puntos' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', "Puntos ajustados. Nuevo saldo: {$movimiento->saldo_resultante}.");
     }
 
     /** Busca al cliente por su DNI o RUC para ver su saldo y canjear. */
