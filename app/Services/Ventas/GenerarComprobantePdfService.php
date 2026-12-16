@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerarComprobantePdfService
 {
     /** Cambiar el sufijo al rediseñar la plantilla hace que los PDF existentes se regeneren. */
-    public const DIRECTORIO = 'sunat/pdf/a4-v3/';
+    public const DIRECTORIO = 'sunat/pdf/a4-v4/';
 
     public function __construct(private readonly PresentarComprobanteService $presentacion) {}
 
