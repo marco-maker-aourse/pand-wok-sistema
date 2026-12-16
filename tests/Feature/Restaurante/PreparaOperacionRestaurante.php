@@ -25,7 +25,7 @@ trait PreparaOperacionRestaurante
         DB::statement('CREATE TABLE seguridad.rol_permisos (id_rol INTEGER, id_permiso INTEGER)');
         DB::statement('CREATE TABLE seguridad.usuario_sucursales (id_usuario INTEGER, id_sucursal INTEGER)');
         DB::statement('ALTER TABLE configuracion.sucursales ADD COLUMN codigo_establecimiento TEXT');
-        DB::statement('CREATE TABLE catalogos.clientes (id_cliente INTEGER PRIMARY KEY, id_tipo_documento INTEGER, nombre_razon_social TEXT, num_documento TEXT UNIQUE, direccion_fiscal TEXT NULL, estado BOOLEAN DEFAULT 1)');
+        DB::statement('CREATE TABLE catalogos.clientes (id_cliente INTEGER PRIMARY KEY, id_tipo_documento INTEGER, nombre_razon_social TEXT, num_documento TEXT UNIQUE, direccion_fiscal TEXT NULL, telefono TEXT NULL, puntos INTEGER NOT NULL DEFAULT 0, estado BOOLEAN DEFAULT 1)');
         DB::statement('CREATE TABLE catalogos.tipos_documento (id_tipo_documento INTEGER PRIMARY KEY, codigo_sunat TEXT, estado BOOLEAN DEFAULT 1)');
         DB::statement('CREATE TABLE catalogos.tipos_comprobante (id_tipo_comprobante INTEGER PRIMARY KEY, codigo_sunat TEXT, estado BOOLEAN DEFAULT 1)');
         DB::statement('CREATE TABLE catalogos.metodos_pago (id_metodo INTEGER PRIMARY KEY, nombre TEXT, tipo TEXT, requiere_referencia BOOLEAN DEFAULT 0, comision_porcentaje NUMERIC DEFAULT 0, comision_fija NUMERIC DEFAULT 0, estado BOOLEAN DEFAULT 1)');
@@ -36,6 +36,9 @@ trait PreparaOperacionRestaurante
         DB::statement("CREATE TABLE operaciones.ventas (id_venta INTEGER PRIMARY KEY, id_sucursal INTEGER, id_cliente INTEGER, id_usuario INTEGER, id_turno INTEGER, id_tipo_comprobante INTEGER, serie TEXT, correlativo INTEGER, fecha_emision DATETIME DEFAULT CURRENT_TIMESTAMP, op_gravadas NUMERIC, op_exoneradas NUMERIC, igv NUMERIC, descuento_global NUMERIC, total_venta NUMERIC, estado_sunat TEXT DEFAULT 'PENDIENTE', id_pedido INTEGER, clave_cobro TEXT, huella_cobro TEXT, mensaje_sunat TEXT NULL, codigo_respuesta_sunat TEXT NULL, intentos_sunat INTEGER DEFAULT 0, ultimo_intento_sunat DATETIME NULL, UNIQUE (id_pedido, clave_cobro))");
         DB::statement('CREATE TABLE operaciones.detalle_ventas (id_detalle INTEGER PRIMARY KEY, id_venta INTEGER, id_precio INTEGER, cantidad NUMERIC, precio_unitario NUMERIC, subtotal NUMERIC, id_detalle_pedido INTEGER)');
         DB::statement('CREATE TABLE operaciones.pagos_ventas (id_pago INTEGER PRIMARY KEY, id_venta INTEGER, id_metodo INTEGER, monto NUMERIC, comision_pasarela NUMERIC DEFAULT 0, nro_referencia TEXT, estado_pago TEXT, monto_recibido NUMERIC, vuelto NUMERIC)');
+        DB::statement('CREATE TABLE restaurante.premios (id_premio INTEGER PRIMARY KEY, nombre TEXT, descripcion TEXT NULL, puntos INTEGER, stock INTEGER NULL, estado BOOLEAN DEFAULT 1, orden INTEGER DEFAULT 0, created_at DATETIME, updated_at DATETIME)');
+        DB::statement("CREATE TABLE restaurante.movimientos_puntos (id_movimiento INTEGER PRIMARY KEY, id_cliente INTEGER, tipo TEXT, puntos INTEGER, saldo_resultante INTEGER, id_venta INTEGER NULL, id_premio INTEGER NULL, id_usuario INTEGER NULL, id_sucursal INTEGER NULL, descripcion TEXT, ocurrido_en DATETIME DEFAULT CURRENT_TIMESTAMP)");
+        DB::statement("CREATE UNIQUE INDEX restaurante.movimientos_puntos_venta_unique ON movimientos_puntos (id_venta) WHERE tipo = 'ACUMULA'");
         DB::statement('CREATE TABLE restaurante.mermas (id_merma INTEGER PRIMARY KEY, id_sucursal INTEGER, id_usuario INTEGER, id_precio INTEGER, cantidad_base NUMERIC, costo_unitario NUMERIC, clave TEXT, huella TEXT, motivo TEXT, registrada_en DATETIME, UNIQUE (id_sucursal, clave))');
 
         DB::table('seguridad.roles')->insert([

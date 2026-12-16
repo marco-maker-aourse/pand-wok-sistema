@@ -11,12 +11,17 @@ use App\Models\Venta;
 use App\Services\Inventario\GestionarExistenciaService;
 use App\Services\Inventario\OrigenMovimiento;
 use App\Services\Comprobantes\ReservarCorrelativoService;
+use App\Services\Fidelidad\PuntosService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class RegistrarVentaService
 {
-    public function __construct(private readonly GestionarExistenciaService $inventory, private readonly ReservarCorrelativoService $documents) {}
+    public function __construct(
+        private readonly GestionarExistenciaService $inventory,
+        private readonly ReservarCorrelativoService $documents,
+        private readonly PuntosService $puntos,
+    ) {}
 
     /**
      * La venta, pagos y salida de stock se confirman juntos o se revierten juntos.
@@ -94,6 +99,8 @@ class RegistrarVentaService
             }
 
             $this->registerPayments($sale, $data['pagos'], $totals['total'], $esPedido);
+            // Programa de puntos: el cliente identificado suma 1 punto por sol, en la misma transacción.
+            $this->puntos->acumularPorVenta($sale);
 
             return $sale->load('detalles', 'pagos');
         }, attempts: 3);

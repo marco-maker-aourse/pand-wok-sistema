@@ -248,6 +248,9 @@ class PosRestauranteTest extends TestCase
 
         $this->assertDatabaseHas('operaciones.ventas', ['id_tipo_comprobante' => 2, 'id_cliente' => 2, 'total_venta' => 40]);
         $this->assertDatabaseCount('operaciones.ventas', 1);
+        // Programa de puntos: el cliente con RUC suma 1 punto por sol, una sola vez aunque se reintente.
+        $this->assertSame(40, (int) DB::table('catalogos.clientes')->where('id_cliente', 2)->value('puntos'));
+        $this->assertDatabaseCount('restaurante.movimientos_puntos', 1);
         $this->assertDatabaseCount('restaurante.comandas', 0);
         $this->assertDatabaseCount('operaciones.trabajos_impresion', 0);
         $this->assertDatabaseCount('restaurante.consumos_insumos', 1);

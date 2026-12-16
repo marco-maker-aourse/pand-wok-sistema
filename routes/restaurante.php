@@ -4,6 +4,7 @@ use App\Http\Controllers\Restaurante\CartaController;
 use App\Http\Controllers\Restaurante\CocinaController;
 use App\Http\Controllers\Restaurante\CobroPedidoController;
 use App\Http\Controllers\Restaurante\EstacionController;
+use App\Http\Controllers\Restaurante\FidelidadController;
 use App\Http\Controllers\Restaurante\PedidoController;
 use App\Http\Controllers\Restaurante\PosController;
 use App\Http\Controllers\Restaurante\RecetaController;
@@ -77,3 +78,11 @@ Route::post('/carta/modificadores/{grupo}/opciones', [CartaController::class, 'g
 Route::put('/carta/opciones/{opcion}', [CartaController::class, 'guardarOpcion'])->whereNumber('opcion')->middleware('permission:carta.gestionar')->name('restaurante.opciones.update');
 Route::put('/carta/opciones/{opcion}/sucursal', [CartaController::class, 'opcionSucursal'])->whereNumber('opcion')->middleware('permission:carta.gestionar')->name('restaurante.opciones.sucursal');
 Route::put('/carta/precios/{precio}/variante', [CartaController::class, 'variante'])->whereNumber('precio')->middleware('permission:carta.gestionar')->name('restaurante.carta.variante');
+
+// Programa de puntos: canje en caja por documento y premios publicados.
+Route::get('/fidelidad', [FidelidadController::class, 'index'])->middleware('permission:ventas.registrar')->name('fidelidad.index');
+Route::post('/fidelidad/cliente', [FidelidadController::class, 'cliente'])->middleware(['permission:ventas.registrar', 'throttle:60,1'])->name('fidelidad.cliente');
+Route::post('/fidelidad/canjes', [FidelidadController::class, 'canjear'])->middleware(['permission:ventas.registrar', 'throttle:30,1'])->name('fidelidad.canjear');
+Route::post('/fidelidad/premios', [FidelidadController::class, 'guardarPremio'])->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.store');
+Route::put('/fidelidad/premios/{premio}', [FidelidadController::class, 'guardarPremio'])->whereNumber('premio')->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.update');
+Route::delete('/fidelidad/premios/{premio}', [FidelidadController::class, 'retirarPremio'])->whereNumber('premio')->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.destroy');

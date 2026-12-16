@@ -1,5 +1,5 @@
 import {
-    Boxes, BookOpen, Building2, ChartColumn, ChefHat, CreditCard, FileText, House, IdCard, Layers, LayoutGrid, MapPin,
+    Award, Boxes, BookOpen, Building2, ChartColumn, ChefHat, CreditCard, FileText, House, IdCard, Layers, LayoutGrid, MapPin,
     MonitorSmartphone, NotebookText, Package, PackagePlus, Printer, ReceiptText, Ruler, ShieldCheck, SlidersHorizontal,
     History, Tag, Trash2, Truck, UserCog, Users, Wallet,
 } from 'lucide-react';
@@ -16,6 +16,7 @@ export const navigationModules = [
         { label: 'Carta', href: '/carta', icon: BookOpen },
         { label: 'Cocina', href: '/cocina', icon: ChefHat, exacta: true, permiso: 'cocina.ver' },
         { label: 'Estaciones de cocina', href: '/cocina/estaciones', icon: SlidersHorizontal, permiso: 'cocina.configurar' },
+        { label: 'Puntos y premios', href: '/fidelidad', icon: Award, permiso: 'ventas.registrar' },
         { label: 'Reportes del restaurante', href: '/reportes/restaurante', icon: ChartColumn, permiso: 'reportes.restaurante' },
     ] },
     { label: 'Operaciones', items: [

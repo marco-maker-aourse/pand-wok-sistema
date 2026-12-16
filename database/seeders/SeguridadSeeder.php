@@ -62,6 +62,7 @@ class SeguridadSeeder extends Seeder
         ['codigo' => 'reportes.restaurante', 'nombre' => 'Consultar reportes del restaurante', 'modulo' => 'restaurante'],
         ['codigo' => 'auditoria.ver', 'nombre' => 'Ver auditoría y usuarios conectados', 'modulo' => 'seguridad'],
         ['codigo' => 'sesiones.cerrar', 'nombre' => 'Cerrar la sesión de otros usuarios', 'modulo' => 'seguridad'],
+        ['codigo' => 'fidelidad.gestionar', 'nombre' => 'Publicar premios del programa de puntos', 'modulo' => 'restaurante'],
     ];
 
     /** Permisos de cada rol (solo se asignan al crear el rol; luego se editan en pantalla). */

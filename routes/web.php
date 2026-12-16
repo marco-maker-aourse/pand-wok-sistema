@@ -23,6 +23,7 @@ use App\Http\Controllers\ModulePageController;
 use App\Http\Controllers\Operaciones\IngresoController;
 use App\Http\Controllers\Operaciones\ComprobanteArchivoController;
 use App\Http\Controllers\Operaciones\EnviarComprobanteController;
+use App\Http\Controllers\Api\PuntosPublicosController;
 use App\Http\Controllers\Operaciones\TurnoCajaController;
 use App\Http\Controllers\Operaciones\TicketTermicoController;
 use App\Http\Controllers\Operaciones\VentaController;
@@ -47,6 +48,11 @@ Route::get('/salud', fn () => response()->json(['estado' => 'ok']))->name('salud
 | RUTAS PÚBLICAS (AUTENTICACIÓN)
 |--------------------------------------------------------------------------
 */
+// Programa de puntos: premios publicados y consulta de saldo por documento, sin sesión.
+Route::get('/puntos', [PuntosPublicosController::class, 'pagina'])->name('puntos.publico');
+Route::post('/puntos/consulta', [PuntosPublicosController::class, 'consultar'])->middleware('throttle:10,1')->name('puntos.consulta');
+Route::get('/api/publico/premios', [PuntosPublicosController::class, 'premiosJson'])->middleware('throttle:60,1')->name('puntos.premios');
+
 // Comprobante para el cliente: enlace firmado y con vencimiento, sin iniciar sesión.
 Route::get('/c/{venta}', [EnviarComprobanteController::class, 'publico'])
     ->middleware(['signed', 'throttle:30,1'])
