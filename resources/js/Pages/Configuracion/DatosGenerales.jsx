@@ -187,7 +187,7 @@ export default function DatosGenerales({ datos = {}, sucursalActual = null, logo
                                     <Input value={data.nombre_comercial} onChange={(e) => setData('nombre_comercial', e.target.value)} placeholder="Ej. Comercial Los Andes" />
                                 </Field>
 
-                                <Field label="Dirección fiscal" error={errors.direccion_fiscal} hint="Domicilio fiscal de la empresa. La dirección de cada sucursal se registra en Configuración › Sucursales." className="sm:col-span-2">
+                                <Field label="Dirección fiscal" error={errors.direccion_fiscal} hint={<>Domicilio fiscal de la empresa. El <strong>teléfono</strong> y la dirección de cada local se cambian en <a href="/sucursales" className="font-medium text-brand underline underline-offset-2">Configuración › Sucursales</a>; salen en la boleta y en la página de puntos.</>} className="sm:col-span-2">
                                     <Input value={data.direccion_fiscal} onChange={(e) => setData('direccion_fiscal', e.target.value)} placeholder="Av. Ferrocarril 123 - Huancayo" />
                                 </Field>
 

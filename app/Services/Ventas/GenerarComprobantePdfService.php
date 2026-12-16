@@ -28,25 +28,33 @@ class GenerarComprobantePdfService
         }
 
         $disk = Storage::disk('local');
-        // Los PDF de un diseño anterior se rehacen con el actual (los datos salen de la venta).
-        if (filled($venta->enlace_pdf) && str_starts_with($venta->enlace_pdf, self::DIRECTORIO) && $disk->exists($venta->enlace_pdf)) {
-            return $venta->enlace_pdf;
-        }
+        $comprobante = $this->presentacion->paraVenta($venta);
+        $colorMarca = app(\App\Services\Configuracion\DatosGeneralesService::class)->empresa()?->color_primario;
 
+        // El nombre lleva una huella de los datos del emisor (logo, teléfono, dirección,
+        // color): si se cambian en Datos generales o Sucursales, el PDF se rehace solo.
+        $huella = substr(sha1(json_encode([$comprobante['emisor'], $colorMarca])), 0, 8);
         $filename = implode('-', [
             $venta->serie,
             str_pad((string) $venta->correlativo, 8, '0', STR_PAD_LEFT),
+            $huella,
         ]).'.pdf';
         $path = self::DIRECTORIO.$filename;
 
-        $comprobante = $this->presentacion->paraVenta($venta);
+        if ($venta->enlace_pdf === $path && $disk->exists($path)) {
+            return $path;
+        }
+        // El PDF anterior de esta venta ya no sirve.
+        if (filled($venta->enlace_pdf) && str_starts_with($venta->enlace_pdf, 'sunat/pdf/') && $venta->enlace_pdf !== $path) {
+            $disk->delete($venta->enlace_pdf);
+        }
         $qr = null;
         if (filled($comprobante['qr_fiscal'])) {
             $writer = new Writer(new ImageRenderer(new RendererStyle(160, 4), new SvgImageBackEnd()));
             $qr = 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($comprobante['qr_fiscal']));
         }
         $logo = $this->logo($comprobante['emisor']['logo_path'] ?? null);
-        $acento = self::acento(app(\App\Services\Configuracion\DatosGeneralesService::class)->empresa()?->color_primario);
+        $acento = self::acento($colorMarca);
         $pdf = Pdf::loadView('pdf.comprobante', compact('comprobante', 'qr', 'logo', 'acento'))
             ->setPaper('a4', 'portrait')
             ->setOption('isRemoteEnabled', false)
@@ -80,7 +88,8 @@ class GenerarComprobantePdfService
         return 1.05 / ($luminancia + 0.05) >= 4.5 ? '#'.strtolower($m[1]) : '#1e293b';
     }
 
-    private function logo(?string $ruta): ?string
+    /** Logo de Datos generales embebido en el PDF (PNG, JPG, GIF o WebP convertido a PNG). */
+    public function logo(?string $ruta): ?string
     {
         if (blank($ruta)) {
             return null;
@@ -88,11 +97,26 @@ class GenerarComprobantePdfService
 
         $disco = Storage::disk('public');
         $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
-        $mime = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif'][$extension] ?? null;
+        $mime = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp'][$extension] ?? null;
         if ($mime === null || ! $disco->exists($ruta) || $disco->size($ruta) > 2 * 1024 * 1024) {
             return null;
         }
+        $bytes = $disco->get($ruta);
 
-        return "data:{$mime};base64,".base64_encode($disco->get($ruta));
+        // DomPDF no siempre lee WebP: se convierte a PNG conservando la transparencia.
+        if ($mime === 'image/webp') {
+            $imagen = function_exists('imagecreatefromstring') ? @imagecreatefromstring($bytes) : false;
+            if ($imagen === false) {
+                return null;
+            }
+            imagesavealpha($imagen, true);
+            ob_start();
+            imagepng($imagen);
+            $bytes = (string) ob_get_clean();
+            imagedestroy($imagen);
+            $mime = 'image/png';
+        }
+
+        return "data:{$mime};base64,".base64_encode($bytes);
     }
 }

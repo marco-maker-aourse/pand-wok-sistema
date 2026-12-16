@@ -67,6 +67,8 @@ class DatosGeneralesService
             'nombre_comercial' => $empresa->nombre_comercial,
             'direccion_fiscal' => $empresa->direccion_fiscal,
             'pie_ticket' => $empresa->pie_ticket,
+            // El logo de Datos generales se imprime en el PDF A4.
+            'logo_path' => $empresa->logo_path,
             'igv_porcentaje' => $empresa->igv_porcentaje,
             'codigo_establecimiento' => $sucursal?->codigo_establecimiento,
             // Establecimiento donde se emite: en multisucursal puede diferir del domicilio fiscal.
