@@ -7,10 +7,11 @@ import { Button, Card, CardBody, CardHeader, Field, Input, NoticeDialog, PageHea
 import { COLOR_MARCA_POR_DEFECTO, aplicarColorMarca } from '@/Utils/theme';
 import SelectorColorMarca from './Partials/SelectorColorMarca';
 import VistaPreviaLogin from './Partials/VistaPreviaLogin';
+import PlantillasWhatsApp from './Partials/PlantillasWhatsApp';
 
 const soloDigitos = (valor, max) => valor.replace(/\D/g, '').slice(0, max);
 
-export default function DatosGenerales({ datos = {}, sucursalActual = null, logoUrl = null }) {
+export default function DatosGenerales({ datos = {}, sucursalActual = null, logoUrl = null, plantillasWhatsapp = null }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         codigo_establecimiento: sucursalActual?.codigo_establecimiento ?? '',
         ruc_empresa: datos.ruc_empresa ?? '',
@@ -27,6 +28,8 @@ export default function DatosGenerales({ datos = {}, sucursalActual = null, logo
         color_secundario: datos.color_secundario ?? '#0f172a',
         texto_login_titulo: datos.texto_login_titulo ?? 'Sistema de Ventas e Inventario',
         texto_login_descripcion: datos.texto_login_descripcion ?? 'Acceso autorizado para facturación, caja y control de existencias.',
+        mensaje_whatsapp_comprobante: datos.mensaje_whatsapp_comprobante ?? '',
+        mensaje_whatsapp_puntos: datos.mensaje_whatsapp_puntos ?? '',
         logo: null,
         _method: 'put',
     });
@@ -265,6 +268,8 @@ export default function DatosGenerales({ datos = {}, sucursalActual = null, logo
                                 </Field>
                             </CardBody>
                         </Card>
+
+                        <PlantillasWhatsApp data={data} setData={setData} errors={errors} plantillas={plantillasWhatsapp} />
 
                         <Button type="submit" icon={Save} loading={processing} block size="lg">
                             Guardar configuración

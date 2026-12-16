@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Operaciones;
 use App\Http\Controllers\Controller;
 use App\Models\Venta;
 use App\Services\Configuracion\DatosGeneralesService;
+use App\Services\Mensajes\PlantillaWhatsapp;
 use App\Services\Ventas\GenerarComprobantePdfService;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -39,14 +40,14 @@ class EnviarComprobanteController extends Controller
             return response()->json(['message' => $exception->getMessage()], 422);
         }
 
-        $venta->loadMissing(['cliente:id_cliente,nombre_razon_social,num_documento,telefono', 'comprobante:id_tipo_comprobante,codigo_sunat']);
+        $venta->loadMissing(['cliente:id_cliente,nombre_razon_social,num_documento,telefono,puntos', 'comprobante:id_tipo_comprobante,codigo_sunat']);
         $numero = $venta->serie.'-'.str_pad((string) $venta->correlativo, 8, '0', STR_PAD_LEFT);
         $enlace = URL::temporarySignedRoute('comprobantes.publico', now()->addDays(self::DIAS_VIGENCIA), ['venta' => $venta->id_venta]);
         $mensaje = $this->mensaje($venta, $numero, $enlace);
         $celular = $datos['celular'] ?? null;
 
         // El primer celular usado queda en la ficha del cliente para sugerirlo la próxima vez.
-        if ($celular && $venta->cliente && blank($venta->cliente->telefono) && ! preg_match('/^0+$/', (string) $venta->cliente->num_documento)) {
+        if ($celular && $venta->cliente && $celular !== self::celularPeruano($venta->cliente->telefono) && ! preg_match('/^0+$/', (string) $venta->cliente->num_documento)) {
             $venta->cliente->forceFill(['telefono' => $celular])->save();
         }
 
@@ -92,16 +93,21 @@ class EnviarComprobanteController extends Controller
 
     private function mensaje(Venta $venta, string $numero, string $enlace): string
     {
-        $tipo = $venta->comprobante?->codigo_sunat === '01' ? 'factura electrónica' : 'boleta de venta electrónica';
-        $nombre = $venta->cliente && ! preg_match('/^0+$/', (string) $venta->cliente->num_documento)
-            ? ' '.mb_convert_case(mb_strtolower((string) $venta->cliente->nombre_razon_social), MB_CASE_TITLE)
-            : '';
-        $emisor = app(DatosGeneralesService::class)->emisor((int) $venta->id_sucursal);
-        $empresa = $emisor?->nombre_comercial ?: ($emisor?->razon_social ?: config('app.name'));
+        $empresa = app(DatosGeneralesService::class)->empresa();
+        $cliente = $venta->cliente;
 
-        return "Hola{$nombre}, gracias por su compra en {$empresa}.\n"
-            ."Su {$tipo} {$numero} por S/ ".number_format((float) $venta->total_venta, 2).":\n"
-            ."{$enlace}\n"
-            .'(El enlace vence en '.self::DIAS_VIGENCIA.' días.)';
+        return PlantillaWhatsapp::armar(
+            PlantillaWhatsapp::plantilla(PlantillaWhatsapp::COMPROBANTE, $empresa?->mensaje_whatsapp_comprobante),
+            [
+                'cliente' => PlantillaWhatsapp::nombreCliente($cliente?->nombre_razon_social, $cliente?->num_documento),
+                'empresa' => $empresa?->nombre_comercial ?: ($empresa?->razon_social ?: config('app.name')),
+                'tipo' => $venta->comprobante?->codigo_sunat === '01' ? 'factura electrónica' : 'boleta electrónica',
+                'numero' => $numero,
+                'total' => number_format((float) $venta->total_venta, 2),
+                'enlace' => $enlace,
+                'dias' => self::DIAS_VIGENCIA,
+                'puntos' => (int) ($cliente?->puntos ?? 0),
+            ],
+        );
     }
 }

@@ -14,7 +14,7 @@ class Premio extends Model
     protected $table = 'restaurante.premios';
     protected $primaryKey = 'id_premio';
 
-    protected $fillable = ['nombre', 'descripcion', 'puntos', 'stock', 'estado', 'orden'];
+    protected $fillable = ['nombre', 'descripcion', 'puntos', 'stock', 'estado', 'orden', 'imagen_path'];
 
     protected $casts = [
         'puntos' => 'integer',

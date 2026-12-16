@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class GenerarComprobantePdfService
 {
     /** Cambiar el sufijo al rediseñar la plantilla hace que los PDF existentes se regeneren. */
-    public const DIRECTORIO = 'sunat/pdf/a4-v2/';
+    public const DIRECTORIO = 'sunat/pdf/a4-v3/';
 
     public function __construct(private readonly PresentarComprobanteService $presentacion) {}
 
@@ -46,7 +46,8 @@ class GenerarComprobantePdfService
             $qr = 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($comprobante['qr_fiscal']));
         }
         $logo = $this->logo($comprobante['emisor']['logo_path'] ?? null);
-        $pdf = Pdf::loadView('pdf.comprobante', compact('comprobante', 'qr', 'logo'))
+        $acento = self::acento(app(\App\Services\Configuracion\DatosGeneralesService::class)->empresa()?->color_primario);
+        $pdf = Pdf::loadView('pdf.comprobante', compact('comprobante', 'qr', 'logo', 'acento'))
             ->setPaper('a4', 'portrait')
             ->setOption('isRemoteEnabled', false)
             // Solo se incrustan los caracteres usados: el PDF pesa decenas de KB y viaja rápido por WhatsApp.
@@ -59,6 +60,26 @@ class GenerarComprobantePdfService
     }
 
     /** Logo de la empresa embebido como data URI: DomPDF no lee archivos remotos. */
+    /**
+     * Color de acento del PDF: el de la marca si es lo bastante oscuro para leerse
+     * sobre blanco (contraste ≥ 4.5:1); si no, gris pizarra.
+     */
+    public static function acento(?string $hex): string
+    {
+        if (! preg_match('/^#?([0-9a-f]{6})$/i', trim((string) $hex), $m)) {
+            return '#1e293b';
+        }
+        $canal = function (int $valor): float {
+            $c = $valor / 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        [$r, $g, $b] = array_map(fn ($i) => $canal(hexdec(substr($m[1], $i, 2))), [0, 2, 4]);
+        $luminancia = 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+
+        return 1.05 / ($luminancia + 0.05) >= 4.5 ? '#'.strtolower($m[1]) : '#1e293b';
+    }
+
     private function logo(?string $ruta): ?string
     {
         if (blank($ruta)) {

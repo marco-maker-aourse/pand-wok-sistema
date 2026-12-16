@@ -45,6 +45,8 @@ class ActualizarDatosGeneralesRequest extends FormRequest
             'color_secundario'        => ['nullable', 'regex:/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/'],
             'texto_login_titulo'      => ['nullable', 'string', 'max:150'],
             'texto_login_descripcion' => ['nullable', 'string', 'max:255'],
+            'mensaje_whatsapp_comprobante' => ['nullable', 'string', 'max:'.\App\Services\Mensajes\PlantillaWhatsapp::MAXIMO],
+            'mensaje_whatsapp_puntos' => ['nullable', 'string', 'max:'.\App\Services\Mensajes\PlantillaWhatsapp::MAXIMO],
         ];
     }
 

@@ -25,6 +25,7 @@ class DatosGeneralesService
         'id_empresa', 'ruc_empresa', 'razon_social', 'nombre_comercial', 'direccion_fiscal',
         'igv_porcentaje', 'uit_valor', 'pie_ticket', 'logo_path',
         'color_primario', 'color_secundario', 'texto_login_titulo', 'texto_login_descripcion',
+        'mensaje_whatsapp_comprobante', 'mensaje_whatsapp_puntos',
     ];
 
     private const VALORES_VISUALES = [

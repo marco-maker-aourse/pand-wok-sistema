@@ -32,6 +32,9 @@ class Empresa extends Model
         'color_secundario',
         'texto_login_titulo',
         'texto_login_descripcion',
+        // Plantillas de WhatsApp (vacías = texto por defecto).
+        'mensaje_whatsapp_comprobante',
+        'mensaje_whatsapp_puntos',
     ];
 
     protected function casts(): array

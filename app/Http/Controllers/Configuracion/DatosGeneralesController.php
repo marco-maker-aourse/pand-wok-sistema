@@ -35,6 +35,10 @@ class DatosGeneralesController extends Controller
             'datos' => [...$empresa->only(DatosGeneralesService::CAMPOS_EDITABLES), ...$this->series->deSucursal($branchId)],
             'logoUrl' => $this->datosGenerales->logoUrl($empresa->logo_path),
             'sucursalActual' => $branch->only(['id_sucursal', 'nombre', 'codigo_establecimiento']),
+            'plantillasWhatsapp' => [
+                'variables' => \App\Services\Mensajes\PlantillaWhatsapp::VARIABLES,
+                'por_defecto' => \App\Services\Mensajes\PlantillaWhatsapp::POR_DEFECTO,
+            ],
         ]);
     }
 

@@ -2,61 +2,63 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
+    @php
+        // Un solo color de acento (el de la marca, ya validado para leerse sobre blanco).
+        $acento = $acento ?? '#1e293b';
+    @endphp
     <style>
-        @page { margin: 26px 30px 28px; }
+        @page { margin: 40px 44px 36px; }
         * { box-sizing: border-box; }
-        body { color: #0f172a; font-family: DejaVu Sans, sans-serif; font-size: 8.5px; margin: 0; }
+        body { color: #1e293b; font-family: DejaVu Sans, sans-serif; font-size: 8.5px; line-height: 1.45; margin: 0; }
         table { border-collapse: collapse; width: 100%; }
-        p { line-height: 1.5; margin: 1px 0; }
+        p { margin: 0; }
         .muted { color: #64748b; }
         .right { text-align: right; }
         .center { text-align: center; }
         .mono { font-family: DejaVu Sans Mono, monospace; }
+        .etq { color: #64748b; font-size: 7px; letter-spacing: .3px; }
 
-        /* Cabecera: logo, emisor y recuadro fiscal (RUC, tipo y número). */
-        .head td { vertical-align: middle; }
-        .logo { width: 92px; padding-right: 12px; }
-        .logo img { max-height: 72px; max-width: 88px; }
-        .issuer { padding-right: 14px; }
-        .issuer h1 { font-size: 13px; margin: 0 0 3px; text-transform: uppercase; }
-        .issuer .razon { font-size: 9px; font-weight: bold; }
-        .fiscal { border: 1.6px solid #0f172a; text-align: center; width: 200px; padding: 0; }
-        .fiscal .ruc { font-size: 12px; font-weight: bold; padding: 9px 6px 5px; }
-        .fiscal .titulo { background: #0f172a; color: #ffffff; font-size: 10.5px; font-weight: bold; letter-spacing: .4px; padding: 6px; }
-        .fiscal .numero { font-size: 12.5px; font-weight: bold; padding: 6px 6px 9px; }
+        /* Cabecera: marca a la izquierda, datos fiscales a la derecha. */
+        .head td { vertical-align: top; }
+        .logo { width: 1%; padding-right: 14px; }
+        .logo img { max-height: 64px; max-width: 120px; }
+        .marca h1 { font-size: 14px; font-weight: bold; margin: 0 0 2px; color: #0f172a; }
+        .marca p { color: #475569; font-size: 8px; }
+        .fiscal { width: 190px; border: 1px solid {{ $acento }}; border-radius: 6px; padding: 9px 10px; text-align: center; }
+        .fiscal .ruc { font-size: 9px; color: #475569; }
+        .fiscal .titulo { color: {{ $acento }}; font-size: 10px; font-weight: bold; margin: 4px 0 3px; }
+        .fiscal .numero { font-size: 12px; font-weight: bold; color: #0f172a; }
 
-        /* Datos del cliente y de la emisión. */
-        .datos { border: 1px solid #94a3b8; margin-top: 12px; }
-        .datos td { padding: 3px 8px; vertical-align: top; }
-        .datos tr:first-child td { padding-top: 7px; }
-        .datos tr:last-child td { padding-bottom: 7px; }
-        .k { color: #334155; font-weight: bold; text-transform: uppercase; white-space: nowrap; width: 1%; }
-        .sep { width: 10px; }
+        .regla { border-top: 1px solid #e2e8f0; margin: 18px 0 14px; height: 0; }
 
-        /* Detalle con columnas enmarcadas, como la representación impresa clásica. */
-        .items { margin-top: 10px; }
-        .items th { background: #0f172a; color: #ffffff; font-size: 7.5px; letter-spacing: .3px; padding: 6px 5px; text-transform: uppercase; border: 1px solid #0f172a; }
-        .items td { border-left: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; padding: 5px; vertical-align: top; }
-        .items tbody tr:nth-child(even) td { background: #f8fafc; }
-        .items tbody tr:last-child td { border-bottom: 1px solid #cbd5e1; }
-        .items .relleno td { height: 18px; }
-        .opciones { color: #64748b; font-size: 7.5px; }
+        /* Cliente y emisión en dos columnas, sin cajas. */
+        .datos td { vertical-align: top; width: 50%; }
+        .dato { margin-bottom: 7px; }
+        .dato .v { font-size: 9px; color: #0f172a; }
 
-        /* Franja de totales. */
-        .franja { margin-top: 8px; }
-        .franja th { background: #e2e8f0; border: 1px solid #94a3b8; color: #0f172a; font-size: 7px; padding: 4px; text-transform: uppercase; }
-        .franja td { border: 1px solid #94a3b8; font-size: 9px; padding: 5px; text-align: right; }
-        .franja .total { background: #0f172a; color: #ffffff; font-size: 11px; font-weight: bold; }
-        .letras { font-size: 8.5px; margin-top: 6px; }
+        /* Detalle: solo líneas horizontales finas. */
+        .items { margin-top: 6px; }
+        .items th { border-bottom: 1.2px solid {{ $acento }}; color: {{ $acento }}; font-size: 7px; font-weight: bold; padding: 0 4px 6px; text-align: left; letter-spacing: .3px; }
+        .items th.right { text-align: right; }
+        .items td { border-bottom: 1px solid #eef2f6; padding: 7px 4px; vertical-align: top; font-size: 8.5px; }
+        .items .num { color: #94a3b8; }
 
-        .caja { border: 1px solid #94a3b8; margin-top: 10px; padding: 7px 9px; }
-        .etiqueta { color: #334155; font-size: 7.5px; font-weight: bold; text-transform: uppercase; }
+        /* Totales apilados a la derecha. */
+        .totales { margin-top: 12px; }
+        .totales td { padding: 2px 4px; }
+        .resumen { width: 220px; }
+        .resumen td { padding: 3px 4px; }
+        .resumen .total td { border-top: 1.2px solid {{ $acento }}; padding-top: 7px; font-size: 12px; font-weight: bold; color: #0f172a; }
+        .resumen .total .moneda { color: {{ $acento }}; }
+        .letras { color: #475569; font-size: 8px; padding-right: 20px; vertical-align: bottom; }
 
-        .pie { margin-top: 14px; }
+        .pago { margin-top: 16px; color: #475569; }
+
+        .pie { margin-top: 26px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
         .pie td { vertical-align: middle; }
-        .qr { width: 104px; }
-        .leyenda { color: #334155; font-size: 8px; text-align: right; }
-        .gracias { border-top: 1px solid #cbd5e1; color: #0f172a; font-size: 9px; font-weight: bold; margin-top: 12px; padding-top: 8px; text-align: center; }
+        .qr { width: 84px; }
+        .leyenda { color: #64748b; font-size: 7.5px; }
+        .gracias { color: {{ $acento }}; font-size: 9px; font-weight: bold; text-align: right; }
     </style>
 </head>
 <body>
@@ -67,119 +69,108 @@
     $t = $comprobante['totales'];
     $p = $comprobante['pedido'] ?? null;
     $local = $e['establecimiento'] ?? [];
-    // El local solo se agrega si existe domicilio fiscal y es otra dirección.
     $mostrarLocal = filled($local['direccion'] ?? null) && filled($e['direccion'] ?? null) && mb_strtoupper((string) ($local['direccion'] ?? '')) !== mb_strtoupper((string) ($e['direccion'] ?? ''));
     $identificado = $c['identificado'] ?? true;
     $esFactura = ($d['codigo_sunat'] ?? null) === '01';
-    $numero = filled($d['serie'] ?? null) ? $d['serie'].' - '.$d['correlativo'] : $d['numero'];
+    $numero = filled($d['serie'] ?? null) ? $d['serie'].'-'.$d['correlativo'] : $d['numero'];
     $monto = fn ($valor) => number_format((float) $valor, 2);
     $cantidad = fn ($valor) => rtrim(rtrim(number_format((float) $valor, 3, '.', ','), '0'), '.');
     $conCodigo = collect($comprobante['items'])->contains(fn ($item) => filled($item['codigo'] ?? null));
-    $columnas = $conCodigo ? 7 : 6;
-    // Unas filas vacías mantienen el cuerpo del detalle con aspecto de formulario en ventas cortas.
-    $relleno = max(0, 6 - count($comprobante['items']));
+    $nombreComercial = $e['nombre_comercial'] ?: ($e['razon_social'] ?: config('app.name'));
+    $igv = isset($t['igv_porcentaje']) ? rtrim(rtrim(number_format((float) $t['igv_porcentaje'], 2), '0'), '.').'%' : '';
 @endphp
 
 <table class="head"><tr>
     @if(filled($logo ?? null))<td class="logo"><img src="{{ $logo }}" alt="Logo"></td>@endif
-    <td class="issuer">
-        <h1>{{ $e['nombre_comercial'] ?: ($e['razon_social'] ?: config('app.name')) }}</h1>
-        @if($e['nombre_comercial'] && $e['razon_social'] && mb_strtoupper($e['nombre_comercial']) !== mb_strtoupper($e['razon_social']))<p class="razon">{{ $e['razon_social'] }}</p>@endif
-        <p><strong>Domicilio fiscal:</strong> {{ $e['direccion'] ?: ($local['direccion'] ?? 'No configurado') }}</p>
-        @if($mostrarLocal)<p><strong>{{ $local['nombre'] ?? 'Establecimiento' }}:</strong> {{ $local['direccion'] }}</p>@endif
-        @if(filled($local['telefono'] ?? null))<p><strong>Teléfono:</strong> {{ $local['telefono'] }}</p>@endif
+    <td class="marca">
+        <h1>{{ $nombreComercial }}</h1>
+        @if($e['razon_social'] && mb_strtoupper($e['razon_social']) !== mb_strtoupper($nombreComercial))<p>{{ $e['razon_social'] }}</p>@endif
+        <p>{{ $e['direccion'] ?: ($local['direccion'] ?? '') }}</p>
+        @if($mostrarLocal)<p>{{ $local['nombre'] ?? 'Establecimiento' }}: {{ $local['direccion'] }}</p>@endif
+        @if(filled($local['telefono'] ?? null))<p>Tel. {{ $local['telefono'] }}</p>@endif
     </td>
     <td class="fiscal">
-        <div class="ruc">R.U.C. N° {{ $e['ruc'] ?: '—' }}</div>
-        <div class="titulo">{{ $d['titulo'] }}</div>
-        <div class="numero">N° {{ $numero }}</div>
+        <p class="ruc">RUC {{ $e['ruc'] ?: '—' }}</p>
+        <p class="titulo">{{ $d['titulo'] }}</p>
+        <p class="numero">{{ $numero }}</p>
     </td>
 </tr></table>
 
-<table class="datos">
-    <tr>
-        <td class="k">{{ $esFactura ? 'Razón social' : 'Señor(es)' }}</td><td>: {{ $identificado ? $c['nombre'] : 'CLIENTES VARIOS' }}</td>
-        <td class="sep"></td>
-        <td class="k">Fecha emisión</td><td>: {{ $d['fecha'] ?? '—' }} {{ $d['hora'] ?? '' }}</td>
-    </tr>
-    <tr>
-        <td class="k">{{ $identificado ? ($c['tipo_documento_corto'] ?? $c['tipo_documento']) : 'Documento' }}</td><td class="mono">: {{ $identificado ? $c['numero_documento'] : '—' }}</td>
-        <td class="sep"></td>
-        <td class="k">Moneda</td><td>: {{ $d['moneda'] ?? 'SOLES' }}</td>
-    </tr>
-    <tr>
-        <td class="k">Dirección</td><td>: {{ $identificado && filled($c['direccion']) ? $c['direccion'] : '—' }}</td>
-        <td class="sep"></td>
-        <td class="k">Forma de pago</td><td>: {{ $d['forma_pago'] ?? 'CONTADO' }}</td>
-    </tr>
-    @if($p || filled($comprobante['operacion']['cajero'] ?? null))
-    <tr>
-        <td class="k">Pedido</td><td>: @if($p){{ $p['tipo'] }}@if(filled($p['mesa'])) {{ $p['mesa'] }}@endif · N° {{ $p['numero'] }}@if(filled($p['mozo'])) · Atendió: {{ $p['mozo'] }}@endif @else — @endif</td>
-        <td class="sep"></td>
-        <td class="k">Cajero</td><td>: {{ $comprobante['operacion']['cajero'] ?? '—' }}@if(filled($comprobante['operacion']['caja'] ?? null)) · {{ $comprobante['operacion']['caja'] }}@endif</td>
-    </tr>
-    @endif
-</table>
+<div class="regla"></div>
+
+<table class="datos"><tr>
+    <td>
+        <div class="dato"><p class="etq">{{ $esFactura ? 'Razón social' : 'Cliente' }}</p><p class="v">{{ $identificado ? $c['nombre'] : 'Clientes varios' }}</p></div>
+        @if($identificado)<div class="dato"><p class="etq">{{ $c['tipo_documento_corto'] ?? $c['tipo_documento'] }}</p><p class="v mono">{{ $c['numero_documento'] }}</p></div>@endif
+        @if($identificado && filled($c['direccion']))<div class="dato"><p class="etq">Dirección</p><p class="v">{{ $c['direccion'] }}</p></div>@endif
+    </td>
+    <td>
+        <table><tr>
+            <td style="width:50%"><div class="dato"><p class="etq">Fecha de emisión</p><p class="v">{{ $d['fecha'] ?? '—' }} {{ $d['hora'] ?? '' }}</p></div></td>
+            <td><div class="dato"><p class="etq">Moneda · Pago</p><p class="v">{{ ucfirst(mb_strtolower($d['moneda'] ?? 'Soles')) }} · {{ ucfirst(mb_strtolower($d['forma_pago'] ?? 'Contado')) }}</p></div></td>
+        </tr><tr>
+            @if($p)<td><div class="dato"><p class="etq">Pedido</p><p class="v">{{ $p['tipo'] }}@if(filled($p['mesa'])) {{ $p['mesa'] }}@endif · N° {{ $p['numero'] }}</p></div></td>@endif
+            @if(filled($comprobante['operacion']['cajero'] ?? null) || filled($p['mozo'] ?? null))
+            <td><div class="dato"><p class="etq">Atendido por</p><p class="v">{{ collect([$p['mozo'] ?? null, $comprobante['operacion']['cajero'] ?? null])->filter()->unique()->implode(' · ') }}</p></div></td>
+            @endif
+        </tr></table>
+    </td>
+</tr></table>
 
 <table class="items">
     <thead><tr>
-        <th class="center" style="width:22px">N°</th>
-        @if($conCodigo)<th style="width:62px">Código</th>@endif
-        <th class="right" style="width:44px">Cant.</th>
-        <th class="center" style="width:58px">Unidad</th>
-        <th>Descripción</th>
-        <th class="right" style="width:66px">P. unitario</th>
-        <th class="right" style="width:70px">Importe</th>
+        <th style="width:18px">#</th>
+        @if($conCodigo)<th style="width:58px">CÓDIGO</th>@endif
+        <th>DESCRIPCIÓN</th>
+        <th class="right" style="width:40px">CANT.</th>
+        <th style="width:54px">UNIDAD</th>
+        <th class="right" style="width:62px">P. UNIT.</th>
+        <th class="right" style="width:66px">IMPORTE</th>
     </tr></thead>
     <tbody>
     @foreach($comprobante['items'] as $i => $detalle)
         <tr>
-            <td class="center">{{ $i + 1 }}</td>
-            @if($conCodigo)<td class="mono">{{ $detalle['codigo'] ?: '—' }}</td>@endif
-            <td class="right">{{ $cantidad($detalle['cantidad']) }}</td>
-            <td class="center">{{ mb_strtoupper($detalle['unidad'] ?? $detalle['presentacion']) }}</td>
+            <td class="num">{{ $i + 1 }}</td>
+            @if($conCodigo)<td class="mono muted">{{ $detalle['codigo'] ?: '—' }}</td>@endif
             <td>{{ $detalle['nombre'] }}</td>
+            <td class="right">{{ $cantidad($detalle['cantidad']) }}</td>
+            <td class="muted">{{ ucfirst(mb_strtolower($detalle['unidad'] ?? $detalle['presentacion'])) }}</td>
             <td class="right">{{ $monto($detalle['precio_unitario']) }}</td>
             <td class="right">{{ $monto($detalle['subtotal']) }}</td>
         </tr>
     @endforeach
-    @for($i = 0; $i < $relleno; $i++)
-        <tr class="relleno">@for($j = 0; $j < $columnas; $j++)<td></td>@endfor</tr>
-    @endfor
     </tbody>
 </table>
 
-<table class="franja">
-    <tr>
-        <th>Descuento</th><th>Op. gravada</th><th>Op. exonerada</th>
-        <th>I.G.V.{{ isset($t['igv_porcentaje']) ? ' '.rtrim(rtrim(number_format((float) $t['igv_porcentaje'], 2), '0'), '.').'%' : '' }}</th>
-        <th>Importe total S/</th>
-    </tr>
-    <tr>
-        <td>{{ $monto($t['descuento']) }}</td><td>{{ $monto($t['gravadas']) }}</td><td>{{ $monto($t['exoneradas']) }}</td>
-        <td>{{ $monto($t['igv']) }}</td><td class="total">{{ $monto($t['total']) }}</td>
-    </tr>
-</table>
-@if(filled($t['total_letras'] ?? null))<p class="letras"><strong>SON:</strong> {{ $t['total_letras'] }}</p>@endif
-
-@if(count($comprobante['pagos']))
-<div class="caja">
-    <span class="etiqueta">Pago</span><br>
-    @foreach($comprobante['pagos'] as $pago)
-        <strong>{{ $pago['metodo'] }}:</strong> S/ {{ $monto($pago['monto']) }}@if($pago['monto_recibido']) · Recibido: S/ {{ $monto($pago['monto_recibido']) }}@endif @if($pago['vuelto']) · Vuelto: S/ {{ $monto($pago['vuelto']) }}@endif @if($pago['referencia']) · N° operación: {{ $pago['referencia'] }}@endif<br>
-    @endforeach
-</div>
-@endif
-
-<table class="pie"><tr>
-    @if(filled($qr ?? null))<td class="qr"><img src="{{ $qr }}" alt="Código QR del comprobante" width="96" height="96"></td>@endif
-    <td class="leyenda">
-        <strong>{{ $comprobante['leyendas']['representacion'] ?? 'Representación impresa del comprobante electrónico' }}</strong><br>
-        {{ $comprobante['leyendas']['consulta'] ?? '' }}<br>
-        @if(filled($comprobante['hash_cpe'] ?? null))<span class="muted">Resumen (hash): <span class="mono">{{ $comprobante['hash_cpe'] }}</span></span>@endif
+<table class="totales"><tr>
+    <td class="letras">@if(filled($t['total_letras'] ?? null))<span class="etq">Son</span><br>{{ $t['total_letras'] }}@endif</td>
+    <td class="resumen">
+        <table>
+            @if((float) $t['descuento'] > 0)<tr><td class="muted">Descuento</td><td class="right">-{{ $monto($t['descuento']) }}</td></tr>@endif
+            <tr><td class="muted">Op. gravada</td><td class="right">{{ $monto($t['gravadas']) }}</td></tr>
+            @if((float) $t['exoneradas'] > 0)<tr><td class="muted">Op. exonerada</td><td class="right">{{ $monto($t['exoneradas']) }}</td></tr>@endif
+            <tr><td class="muted">IGV {{ $igv }}</td><td class="right">{{ $monto($t['igv']) }}</td></tr>
+            <tr class="total"><td>Total <span class="moneda">S/</span></td><td class="right">{{ $monto($t['total']) }}</td></tr>
+        </table>
     </td>
 </tr></table>
 
-<p class="gracias">{{ $e['pie_ticket'] ?: '¡Gracias por su preferencia!' }}</p>
+@if(count($comprobante['pagos']))
+<p class="pago">
+    @foreach($comprobante['pagos'] as $pago)
+        Pagado con {{ mb_strtolower($pago['metodo']) }}: S/ {{ $monto($pago['monto']) }}@if($pago['monto_recibido']) · recibido S/ {{ $monto($pago['monto_recibido']) }}@endif @if($pago['vuelto']) · vuelto S/ {{ $monto($pago['vuelto']) }}@endif @if($pago['referencia']) · operación {{ $pago['referencia'] }}@endif<br>
+    @endforeach
+</p>
+@endif
+
+<table class="pie"><tr>
+    @if(filled($qr ?? null))<td class="qr"><img src="{{ $qr }}" alt="Código QR del comprobante" width="76" height="76"></td>@endif
+    <td class="leyenda">
+        {{ $comprobante['leyendas']['representacion'] ?? 'Representación impresa del comprobante electrónico' }}<br>
+        {{ $comprobante['leyendas']['consulta'] ?? '' }}
+        @if(filled($comprobante['hash_cpe'] ?? null))<br>Resumen: <span class="mono">{{ $comprobante['hash_cpe'] }}</span>@endif
+    </td>
+    <td class="gracias">{{ $e['pie_ticket'] ?: '¡Gracias por su preferencia!' }}</td>
+</tr></table>
 </body>
 </html>

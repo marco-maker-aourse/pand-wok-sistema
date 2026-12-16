@@ -83,6 +83,7 @@ Route::put('/carta/precios/{precio}/variante', [CartaController::class, 'variant
 Route::get('/fidelidad', [FidelidadController::class, 'index'])->middleware('permission:ventas.registrar')->name('fidelidad.index');
 Route::post('/fidelidad/cliente', [FidelidadController::class, 'cliente'])->middleware(['permission:ventas.registrar', 'throttle:60,1'])->name('fidelidad.cliente');
 Route::post('/fidelidad/canjes', [FidelidadController::class, 'canjear'])->middleware(['permission:ventas.registrar', 'throttle:30,1'])->name('fidelidad.canjear');
+Route::post('/fidelidad/invitacion', [FidelidadController::class, 'invitacion'])->middleware(['permission:ventas.registrar', 'throttle:30,1'])->name('fidelidad.invitacion');
 Route::post('/fidelidad/premios', [FidelidadController::class, 'guardarPremio'])->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.store');
 Route::put('/fidelidad/premios/{premio}', [FidelidadController::class, 'guardarPremio'])->whereNumber('premio')->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.update');
 Route::delete('/fidelidad/premios/{premio}', [FidelidadController::class, 'retirarPremio'])->whereNumber('premio')->middleware('permission:fidelidad.gestionar')->name('fidelidad.premios.destroy');

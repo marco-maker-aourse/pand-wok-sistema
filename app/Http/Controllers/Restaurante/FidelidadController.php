@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\Fidelidad\MovimientoPuntos;
 use App\Models\Fidelidad\Premio;
+use App\Http\Controllers\Operaciones\EnviarComprobanteController;
+use App\Services\Configuracion\DatosGeneralesService;
+use App\Services\Fidelidad\ImagenPremioService;
 use App\Services\Fidelidad\PuntosService;
+use App\Services\Mensajes\PlantillaWhatsapp;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +25,7 @@ class FidelidadController extends Controller
     /** Caché del catálogo público (ver PuntosPublicosController). */
     private const CACHE_PUBLICO = 'fidelidad:premios-publicos';
 
-    public function __construct(private readonly PuntosService $puntos) {}
+    public function __construct(private readonly PuntosService $puntos, private readonly ImagenPremioService $imagenes) {}
 
     public function index(Request $request): Response
     {
@@ -100,22 +104,74 @@ class FidelidadController extends Controller
             'stock' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'orden' => ['nullable', 'integer', 'min:0', 'max:999'],
             'estado' => ['sometimes', 'boolean'],
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.ImagenPremioService::KB_MAXIMO_SUBIDA, 'dimensions:max_width=6000,max_height=6000'],
+            'quitar_imagen' => ['sometimes', 'boolean'],
         ], [
             'nombre.required' => 'Escribe el nombre del premio.',
             'puntos.required' => 'Indica cuántos puntos cuesta.',
             'puntos.min' => 'El premio debe costar al menos 1 punto.',
+            'imagen.image' => 'El archivo debe ser una foto.',
+            'imagen.mimes' => 'Usa una foto JPG, PNG o WebP.',
+            'imagen.max' => 'La foto no puede pesar más de 3 MB.',
+            'imagen.dimensions' => 'La foto es demasiado grande (máximo 6000 px por lado).',
         ]);
         $datos['orden'] ??= 0;
+        $anterior = $premio?->imagen_path;
+
+        if ($request->hasFile('imagen')) {
+            try {
+                $datos['imagen_path'] = $this->imagenes->guardar($request->file('imagen'));
+            } catch (DomainException $exception) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['imagen' => $exception->getMessage()]);
+            }
+        } elseif ($request->boolean('quitar_imagen')) {
+            $datos['imagen_path'] = null;
+        }
+        unset($datos['imagen'], $datos['quitar_imagen']);
 
         if ($premio) {
             $premio->update($datos);
         } else {
             Premio::create($datos);
         }
-
+        if (array_key_exists('imagen_path', $datos) && $anterior !== $datos['imagen_path']) {
+            $this->imagenes->borrar($anterior);
+        }
         Cache::forget(self::CACHE_PUBLICO);
 
         return back()->with('success', $premio ? 'Premio actualizado.' : 'Premio publicado.');
+    }
+
+    /** Mensaje de invitación al club (con el saldo si se eligió un cliente), listo para WhatsApp. */
+    public function invitacion(Request $request, DatosGeneralesService $datosGenerales): JsonResponse
+    {
+        $datos = $request->validate([
+            'id_cliente' => ['nullable', 'integer'],
+            'celular' => ['nullable', 'regex:/^9\d{8}$/'],
+        ], ['celular.regex' => 'El celular debe tener 9 dígitos y empezar con 9.']);
+
+        $cliente = isset($datos['id_cliente']) ? Cliente::query()->find($datos['id_cliente']) : null;
+        // El celular confirmado al enviar queda como celular del cliente.
+        if ($cliente && ($datos['celular'] ?? null) && $datos['celular'] !== EnviarComprobanteController::celularPeruano($cliente->telefono)) {
+            Cliente::query()->whereKey($cliente->id_cliente)->update(['telefono' => $datos['celular']]);
+        }
+
+        $empresa = $datosGenerales->empresa();
+        $enlace = route('puntos.publico');
+
+        return response()->json([
+            'enlace' => $enlace,
+            'celular_sugerido' => EnviarComprobanteController::celularPeruano($cliente?->telefono),
+            'mensaje' => PlantillaWhatsapp::armar(
+                PlantillaWhatsapp::plantilla(PlantillaWhatsapp::PUNTOS, $empresa?->mensaje_whatsapp_puntos),
+                [
+                    'cliente' => PlantillaWhatsapp::nombreCliente($cliente?->nombre_razon_social, $cliente?->num_documento),
+                    'empresa' => $empresa?->nombre_comercial ?: ($empresa?->razon_social ?: config('app.name')),
+                    'puntos' => number_format((int) ($cliente?->puntos ?? 0)),
+                    'enlace' => $enlace,
+                ],
+            ),
+        ]);
     }
 
     public function retirarPremio(Premio $premio): RedirectResponse
@@ -137,6 +193,7 @@ class FidelidadController extends Controller
             'orden' => $premio->orden,
             'estado' => $premio->estado,
             'disponible' => $premio->disponible(),
+            'imagen_url' => ImagenPremioService::url($premio->imagen_path),
         ];
     }
 
