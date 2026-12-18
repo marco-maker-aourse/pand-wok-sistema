@@ -35,7 +35,8 @@ export default function MensajeWhatsApp({ mensajeInicial = '', celularInicial = 
         setEnviando(true);
         try {
             await onAntesDeEnviar?.(celular);
-            const url = `https://wa.me/51${celular}?text=${encodeURIComponent(mensaje.trim())}`;
+            // api.whatsapp.com y no wa.me: la redirección de wa.me convierte los emojis en «�» en WhatsApp Web y de escritorio.
+            const url = `https://api.whatsapp.com/send?phone=51${celular}&text=${encodeURIComponent(mensaje.trim())}`;
             if (ventana) ventana.location.href = url;
             else window.location.href = url;
         } catch (err) {

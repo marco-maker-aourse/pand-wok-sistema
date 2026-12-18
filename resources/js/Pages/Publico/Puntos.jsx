@@ -450,7 +450,7 @@ export default function Puntos({ premios = [], empresa = {}, locales = [], enlac
         if (navigator.share) {
             try { await navigator.share({ title: `Club de puntos de ${nombre}`, text: texto, url }); return; } catch (err) { if (err?.name === 'AbortError') return; }
         }
-        window.open(`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`, '_blank', 'noopener');
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(`${texto} ${url}`)}`, '_blank', 'noopener');
     };
 
     return (

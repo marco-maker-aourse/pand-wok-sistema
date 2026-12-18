@@ -58,7 +58,7 @@ class EnviarComprobanteController extends Controller
             'vence_en_dias' => self::DIAS_VIGENCIA,
             'mensaje' => $mensaje,
             'celular_sugerido' => self::celularPeruano($venta->cliente?->telefono),
-            'whatsapp' => $celular ? 'https://wa.me/51'.$celular.'?text='.rawurlencode($mensaje) : null,
+            'whatsapp' => $celular ? 'https://api.whatsapp.com/send?phone=51'.$celular.'&text='.rawurlencode($mensaje) : null,
         ]);
     }
 
