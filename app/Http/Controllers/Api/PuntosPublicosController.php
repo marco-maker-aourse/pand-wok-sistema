@@ -70,7 +70,7 @@ class PuntosPublicosController extends Controller
 
         // Misma respuesta para "no existe" y "sin puntos": no revela quién es cliente.
         return response()->json(['data' => [
-            'nombre' => $cliente && $cliente->puntos > 0 ? PuntosService::nombreParcial($cliente->nombre_razon_social) : null,
+            'nombre' => $cliente && $cliente->puntos > 0 ? PuntosService::nombreParcial($cliente->nombre_razon_social, $cliente->num_documento) : null,
             'puntos' => (int) ($cliente->puntos ?? 0),
         ]]);
     }

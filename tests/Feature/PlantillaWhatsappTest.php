@@ -30,8 +30,14 @@ class PlantillaWhatsappTest extends TestCase
 
     public function test_nombre_para_el_saludo(): void
     {
-        $this->assertSame('Marco', PlantillaWhatsapp::nombreCliente('MARCO ANTONIO DE LA CRUZ', '71314719'));
-        $this->assertSame('Inversiones Pand Wok S.a.c.', PlantillaWhatsapp::nombreCliente('INVERSIONES PAND WOK S.A.C.', '20601234567'));
+        // RENIEC entrega apellidos primero; el saludo usa solo el primer nombre.
+        $this->assertSame('Marco', PlantillaWhatsapp::nombreCliente('DE LA CRUZ TAIPE MARCO ANTONIO', '71314719'));
+        $this->assertSame('Jose', PlantillaWhatsapp::nombreCliente('CASTILLO TERRONES, JOSE PEDRO', '71314719'));
+        $this->assertSame('Luz', PlantillaWhatsapp::nombreCliente('QUISPE MAMANI LUZ', '71314719'));
+        $this->assertSame('Rosa', PlantillaWhatsapp::nombreCliente('DEL CASTILLO ROSA', '71314719'));
+        $this->assertSame('Ana', PlantillaWhatsapp::nombreCliente('ANA', '71314719'));
+        $this->assertSame('Marco', PlantillaWhatsapp::nombreCliente('DIAZ PEREZ MARCO', '10712345671'));
+        $this->assertSame('Inversiones Pand Wok S.A.C.', PlantillaWhatsapp::nombreCliente('INVERSIONES PAND WOK S.A.C.', '20601234567'));
         $this->assertNull(PlantillaWhatsapp::nombreCliente('CLIENTES VARIOS', '00000000'));
     }
 

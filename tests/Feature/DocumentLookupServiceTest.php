@@ -26,7 +26,7 @@ class DocumentLookupServiceTest extends TestCase
 
         $result = app(DocumentLookupService::class)->lookup('dni', '12345678');
 
-        $this->assertSame('Ana Pérez Flores', $result['nombre']);
+        $this->assertSame('Pérez Flores Ana', $result['nombre']);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/dni/12345678?token=token-de-prueba'));
     }
 

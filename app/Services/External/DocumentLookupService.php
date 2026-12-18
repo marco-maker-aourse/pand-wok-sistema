@@ -69,11 +69,12 @@ class DocumentLookupService
         $name = $type === 'ruc'
             ? ($payload['razonSocial'] ?? $payload['nombre_o_razon_social'] ?? $payload['nombre_razon_social'] ?? $payload['razon_social'] ?? null)
             : ($payload['nombre_completo'] ?? trim(implode(' ', array_filter([
-                $payload['nombres'] ?? null,
+                // Como RENIEC: apellidos y luego nombres (así se reconoce el primer nombre).
                 $payload['apellidoPaterno'] ?? null,
                 $payload['apellido_paterno'] ?? null,
                 $payload['apellidoMaterno'] ?? null,
                 $payload['apellido_materno'] ?? null,
+                $payload['nombres'] ?? null,
             ]))));
 
         if (blank($name)) {

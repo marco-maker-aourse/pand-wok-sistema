@@ -21,9 +21,10 @@ class PuntosFidelidadTest extends TestCase
     public function test_la_consulta_publica_solo_muestra_iniciales(): void
     {
         // Al estilo de Yape: primer nombre completo, el resto solo con inicial.
-        $this->assertSame('Marco A* D*', PuntosService::nombreParcial('MARCO ANTONIO DE LA CRUZ'));
+        $this->assertSame('Marco D* T*', PuntosService::nombreParcial('DE LA CRUZ TAIPE MARCO ANTONIO', '41234567'));
+        $this->assertSame('Jose C* T*', PuntosService::nombreParcial('CASTILLO TERRONES, JOSE PEDRO', '41234567'));
         $this->assertSame('Ñahuincopa', PuntosService::nombreParcial('  ÑAHUINCOPA '));
-        $this->assertSame('Inversiones P* W*', PuntosService::nombreParcial('INVERSIONES PAND WOK S.A.C.'));
+        $this->assertSame('Inversiones P* W*', PuntosService::nombreParcial('INVERSIONES PAND WOK S.A.C.', '20601234567'));
         $this->assertSame('Cliente', PuntosService::nombreParcial(''));
         $this->assertSame('Cliente', PuntosService::nombreParcial(null));
     }

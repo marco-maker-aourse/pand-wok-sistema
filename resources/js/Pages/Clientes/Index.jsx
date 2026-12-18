@@ -123,7 +123,7 @@ function FormularioCliente({ cliente, abierto, onCerrar, tiposDocumento, puedeEd
                     </Field>
                 )}
                 {errors.tipo_persona && <p className="text-xs font-medium text-rose-600" role="alert">{errors.tipo_persona}</p>}
-                <Field label={data.tipo_persona === 'JURIDICA' ? 'Razón social' : 'Nombres y apellidos'} required error={errors.nombre_razon_social}>
+                <Field label={data.tipo_persona === 'JURIDICA' ? 'Razón social' : 'Apellidos y nombres'} required error={errors.nombre_razon_social} hint={data.tipo_persona === 'JURIDICA' ? undefined : 'Como en el DNI: apellidos primero (p. ej. QUISPE ROJAS ANA). Los mensajes saludan solo por el primer nombre.'}>
                     <Input className="uppercase" value={data.nombre_razon_social} onChange={(e) => setData('nombre_razon_social', e.target.value.toUpperCase())} />
                 </Field>
                 <Field label="Dirección fiscal" error={errors.direccion_fiscal}>

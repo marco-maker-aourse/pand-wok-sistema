@@ -30,7 +30,7 @@ class CanjePuntosTest extends TestCase
         $this->postJson('/puntos/consulta', ['documento' => '001234567'])
             ->assertOk()
             ->assertJsonPath('data.puntos', 80)
-            ->assertJsonPath('data.nombre', 'Garcia P* J*');
+            ->assertJsonPath('data.nombre', 'Jose G* P*');
 
         // Pasaporte con letras, escrito en minúsculas y con espacios.
         DB::table('catalogos.clientes')->insert(['id_cliente' => 91, 'id_tipo_documento' => 1, 'nombre_razon_social' => 'SMITH JOHN', 'num_documento' => 'AB1234567', 'puntos' => 12, 'estado' => true]);

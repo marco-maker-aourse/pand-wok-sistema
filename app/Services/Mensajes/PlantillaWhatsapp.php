@@ -2,6 +2,8 @@
 
 namespace App\Services\Mensajes;
 
+use App\Support\NombrePersona;
+
 /**
  * Mensajes de WhatsApp editables en Datos Generales. Cada plantilla admite
  * variables entre llaves; las que no se conocen quedan tal cual.
@@ -61,8 +63,8 @@ class PlantillaWhatsapp
     }
 
     /**
-     * Nombre amable para el saludo: el primer nombre de una persona o el nombre
-     * completo de una empresa (RUC 20), en mayúsculas y minúsculas.
+     * Nombre para el saludo: solo el primer nombre de la persona ("Marco"), o la
+     * razón social de una empresa (RUC 20), en mayúsculas y minúsculas.
      */
     public static function nombreCliente(?string $nombre, ?string $documento): ?string
     {
@@ -70,9 +72,15 @@ class PlantillaWhatsapp
         if ($nombre === '' || preg_match('/^0+$/', (string) $documento)) {
             return null;
         }
-        $esEmpresa = strlen((string) $documento) === 11 && str_starts_with((string) $documento, '20');
-        $texto = $esEmpresa ? $nombre : (preg_split('/\s+/u', $nombre)[0] ?? $nombre);
+        if (self::esEmpresa($documento)) {
+            return NombrePersona::titulo($nombre);
+        }
 
-        return mb_convert_case(mb_strtolower($texto), MB_CASE_TITLE);
+        return NombrePersona::primerNombre($nombre);
+    }
+
+    public static function esEmpresa(?string $documento): bool
+    {
+        return strlen((string) $documento) === 11 && str_starts_with((string) $documento, '20');
     }
 }

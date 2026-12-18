@@ -138,15 +138,22 @@ class PuntosService
      * completo y las demás palabras (máximo dos) solo con su inicial.
      * "MARCO ANTONIO DE LA CRUZ" → "Marco A* D*".
      */
-    public static function nombreParcial(?string $nombre): string
+    public static function nombreParcial(?string $nombre, ?string $documento = null): string
     {
-        $palabras = array_slice(preg_split('/\s+/u', trim((string) $nombre), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 3);
-        if ($palabras === []) {
+        if (trim((string) $nombre) === '') {
             return 'Cliente';
         }
+        if (\App\Services\Mensajes\PlantillaWhatsapp::esEmpresa($documento)) {
+            $palabras = array_slice(preg_split('/\s+/u', trim((string) $nombre), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 3);
+            $primera = \App\Support\NombrePersona::titulo(array_shift($palabras));
 
-        $primera = mb_convert_case(mb_strtolower(array_shift($palabras)), MB_CASE_TITLE);
+            return implode(' ', [$primera, ...array_map(fn (string $p): string => mb_strtoupper(mb_substr($p, 0, 1)).'*', $palabras)]);
+        }
 
-        return implode(' ', [$primera, ...array_map(fn (string $palabra): string => mb_strtoupper(mb_substr($palabra, 0, 1)).'*', $palabras)]);
+        $partes = \App\Support\NombrePersona::partes($nombre);
+        $primero = \App\Support\NombrePersona::titulo($partes['nombres'][0] ?? $partes['apellidos'][0]);
+        $iniciales = array_map(fn (string $apellido): string => mb_substr($apellido, 0, 1).'*', $partes['apellidos']);
+
+        return implode(' ', [$primero, ...$iniciales]);
     }
 }
