@@ -63,7 +63,39 @@ class EnviarComprobanteController extends Controller
     }
 
     /** Ruta pública: solo responde con una firma válida y vigente para esta venta. */
-    public function publico(Venta $venta, GenerarComprobantePdfService $pdf): Response
+    /**
+     * Página del enlace enviado por WhatsApp: muestra el comprobante y ofrece
+     * descargarlo. En celulares el navegador de WhatsApp no siempre abre ni guarda
+     * un PDF directo, así que la descarga va en un botón explícito.
+     */
+    public function publico(Request $request, Venta $venta): \Illuminate\Contracts\View\View
+    {
+        $venta->loadMissing(['comprobante:id_tipo_comprobante,codigo_sunat']);
+        $empresa = app(DatosGeneralesService::class)->empresa();
+        // Los enlaces internos vencen igual que el enlace recibido.
+        $vence = now()->setTimestamp((int) $request->query('expires', now()->addDay()->getTimestamp()));
+        $firmar = fn (bool $descargar): string => URL::temporarySignedRoute('comprobantes.pdf', $vence, ['venta' => $venta->id_venta] + ($descargar ? ['descargar' => 1] : []));
+
+        return view('comprobante-publico', [
+            'empresa' => $empresa?->nombre_comercial ?: ($empresa?->razon_social ?: config('app.name')),
+            'logo' => app(DatosGeneralesService::class)->logoUrl($empresa?->logo_path),
+            'color' => GenerarComprobantePdfService::acento($empresa?->color_primario),
+            'tipo' => match ($venta->comprobante?->codigo_sunat) {
+                '01' => 'Factura electrónica',
+                '03' => 'Boleta de venta electrónica',
+                default => 'Nota de venta',
+            },
+            'numero' => $venta->serie.'-'.str_pad((string) $venta->correlativo, 8, '0', STR_PAD_LEFT),
+            'fecha' => $venta->fecha_emision?->timezone('America/Lima')->format('d/m/Y H:i'),
+            'total' => number_format((float) $venta->total_venta, 2),
+            'descargar' => $firmar(true),
+            'ver' => $firmar(false),
+            'vence' => $vence->timezone('America/Lima')->format('d/m/Y'),
+        ]);
+    }
+
+    /** El PDF en sí: para ver en el navegador o, con ?descargar=1, como archivo. */
+    public function pdf(Request $request, Venta $venta, GenerarComprobantePdfService $pdf): Response
     {
         try {
             $ruta = $pdf->generar($venta);
@@ -77,7 +109,7 @@ class EnviarComprobanteController extends Controller
             'Content-Type' => 'application/pdf',
             'Cache-Control' => 'private, no-store',
             'X-Robots-Tag' => 'noindex, nofollow',
-        ], 'inline');
+        ], $request->boolean('descargar') ? 'attachment' : 'inline');
     }
 
     /** Normaliza un teléfono guardado (con +51, espacios o guiones) a 9 dígitos de celular. */

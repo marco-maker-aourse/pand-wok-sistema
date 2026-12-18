@@ -57,6 +57,9 @@ Route::get('/api/publico/premios', [PuntosPublicosController::class, 'premiosJso
 Route::get('/c/{venta}', [EnviarComprobanteController::class, 'publico'])
     ->middleware(['signed', 'throttle:30,1'])
     ->name('comprobantes.publico');
+Route::get('/c/{venta}/pdf', [EnviarComprobanteController::class, 'pdf'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('comprobantes.pdf');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
